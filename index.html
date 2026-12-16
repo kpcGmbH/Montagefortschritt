@@ -419,6 +419,35 @@ body.lvadm .bhdr .lvonly{display:inline-block !important;}
   height:22px;min-width:22px;padding:0 5px;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
 .fth.ts-leer.ts-dropziel{border-color:#b8860b;background:rgba(184,134,11,.15);color:#b8860b;}
 @media (max-width:600px), (pointer:coarse) and (max-height:500px){ .fts{height:30px;min-width:30px;border-radius:15px;font-size:15px;} .fdel{width:26px;height:26px;font-size:13px;} }
+/* Mehrere Fotos ohne Sperrbildschirm (v192): Stand je Kachel + Leiste unten */
+.fth .upl,.etth .upl{position:absolute;right:3px;bottom:3px;width:19px;height:19px;border-radius:50%;font-size:11px;font-weight:700;
+  color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2;}
+.fth .upl.saved,.etth .upl.saved{background:rgba(43,43,43,.8);}
+.fth .upl.ok,.etth .upl.ok{background:var(--green);}
+.fth .upl.up,.etth .upl.up{inset:0;width:auto;height:auto;border-radius:0;background:rgba(0,0,0,.35);}
+.fth .upl.up::after,.etth .upl.up::after,.fth.upl-ph.prep::before{content:'';width:24px;height:24px;border-radius:50%;box-sizing:border-box;
+  border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-right-color:#fff;animation:uplDreh .9s linear infinite;}
+.fth.upl-ph{cursor:default;border:1.5px dashed var(--border);background:var(--bg2);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px;font-size:10px;color:var(--accent2);text-align:center;line-height:1.1;}
+.fth.upl-ph.prep{border-style:solid;}
+.fth.upl-ph.prep::before{border-color:var(--border);border-top-color:#b8860b;border-right-color:#b8860b;}
+.fth.upl-ph.err{border-color:var(--mg);color:var(--mg);}
+@keyframes uplDreh{to{transform:rotate(360deg);}}
+#uplBar{position:fixed;left:50%;transform:translateX(-50%);bottom:80px;width:min(420px,calc(100% - 16px));z-index:1450;
+  background:#2b2b2b;color:#fff;border-radius:12px;padding:10px 13px;box-shadow:0 6px 20px rgba(0,0,0,.3);
+  font-family:var(--font);cursor:pointer;display:none;}
+#uplBar .l1{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;}
+#uplBar .l2{font-size:12px;color:#c9bfb3;margin-top:2px;}
+#uplBar .pg{height:6px;border-radius:3px;background:#4a423a;margin-top:7px;overflow:hidden;}
+#uplBar .pg i{display:block;height:100%;background:#b8860b;border-radius:3px;transition:width .4s;}
+#uplBar.lauf .pg i.unbest{width:35%!important;animation:uplLauf 1.2s ease-in-out infinite;}
+@keyframes uplLauf{from{transform:translateX(-100%);}to{transform:translateX(290%);}}
+#uplBar.fertig{background:var(--green);} #uplBar.fertig .l2{color:#d9ecd2;}
+#uplBar.offline{background:#6b4f1f;} #uplBar.offline .pg i{background:#e0a060;}
+#uplBar.fehler{background:#8b6d22;} #uplBar.fehler .l2{color:#f3e6c4;}
+@media (max-width:600px), (pointer:coarse) and (max-height:500px){
+  body.mdock-an #uplBar{bottom:calc(84px + env(safe-area-inset-bottom));}
+}
 
 /* ANMERKUNG */
 .anm{width:100%;margin-top:8px;padding:6px 10px;border:1px solid var(--line);
@@ -1225,6 +1254,8 @@ async function queueUpload(fname, blob, contentType, pos){
 }
 async function removeQueuedFile(fname){
   if(!fname) return;
+  // Während des Hochladens gelöscht: aus der Leisten-Zählung nehmen, sonst wartet sie ewig darauf (v192)
+  if(UPL_RUNDE && UPL_RUNDE.fnames.has(fname)){ UPL_RUNDE.fnames.delete(fname); UPL_RUNDE.n--; delete UPL_ST[fname]; uplBar(); }
   await idbDel('outbox', 'file|'+fname);
   await idbDel('photos', fname);
   updSyncBadge();
@@ -1489,8 +1520,10 @@ async function serverPosHolen(pos, pid, id){
 }
 
 // Warteschlange abarbeiten: erst Dateien hochladen, dann Positionsdaten schreiben
+let _flushNochmal=false;   // v192: Aufruf während eines laufenden Syncs -> danach gleich noch einmal
 async function flushOutbox(){
-  if(_flushing) return;
+  if(_flushing){ _flushNochmal=true; return; }
+  _flushNochmal=false;
   if(!navigator.onLine){ updSyncBadge(); return; }
   if(!SPIDS || !SPIDS.listId){ updSyncBadge(); return; }   // noch nicht eingeloggt
   _flushing=true;
@@ -1516,9 +1549,12 @@ async function flushOutbox(){
           await idbDel('outbox', e.key);
           continue;
         }
+        uplSetze(e.val.fname, 'up');             // Kachel/Leiste: „wird hochgeladen"
         await spUpload(e.val.fname, blob, e.val.contentType);
         await idbDel('outbox', e.key);
+        uplSetze(e.val.fname, 'ok');             // liegt in SharePoint
       }catch(err){
+        uplSetze(e.val.fname, 'saved', true);    // bleibt auf dem Gerät, nächster Versuch später
         if(isNetErr(err)) throw err;             // Netzfehler -> abbrechen, Rest bleibt in Queue
         console.warn('Sync-Upload-Fehler (bleibt in Queue):', (err&&err.message)||err);
       }
@@ -1595,6 +1631,7 @@ async function flushOutbox(){
   }finally{
     _flushing=false;
     updSyncBadge();
+    uplBar();
   }
   // Wenn Fortschritt erzielt wurde, aber noch etwas in der Queue liegt (z.B. inzwischen
   // dazugekommene Einträge), erneut synchronisieren – stoppt automatisch, wenn kein
@@ -1610,7 +1647,9 @@ async function flushOutbox(){
       +'\n\nDie zugehörigen Einträge zeigen ins Leere. Betroffene Protokolle bitte neu erstellen und den alten Eintrag über ✕ entfernen.');
   }
   try{ after=(await idbAll('outbox')).length; }catch(e){}
-  if(after>0 && after<before && navigator.onLine){ setTimeout(flushOutbox, 300); }
+  // Während des Durchgangs Neues dazugekommen (z. B. das nächste Foto einer Mehrfachauswahl)?
+  // Dann gleich weiter statt bis zum nächsten Anlass (bis zu 30 s) zu warten (v192).
+  if(after>0 && navigator.onLine && (after<before || _flushNochmal)){ _flushNochmal=false; setTimeout(flushOutbox, 300); }
 }
 
 // DIRTY-Menge aus der Warteschlange neu aufbauen (damit das Polling lokale Änderungen nicht überschreibt)
@@ -2358,8 +2397,12 @@ function startData(){
 // APP_VERSION bei jedem Release zusammen mit sw.js hochzählen und oben einen
 // CHANGELOG-Eintrag ergänzen. Es werden nur Punkte gezeigt, die neuer sind als
 // die zuletzt vom Nutzer gesehene Version.
-const APP_VERSION = 191;
+const APP_VERSION = 192;
 const CHANGELOG = [
+  { v:192, titel:'Mehrere Fotos ohne Warten', punkte:[
+    'Nach der Auswahl mehrerer Fotos ist die App nicht mehr gesperrt: Die Fotos erscheinen sofort an der Position, du kannst gleich weiterarbeiten.',
+    'Jedes Foto zeigt seinen Stand: „wartet" → „wird vorbereitet" → ↑ auf dem Handy gesichert → Kreis = wird hochgeladen → ✓ in SharePoint. Unten zeigt eine Leiste „3 von 8" mit Balken; grün = alles hochgeladen. Ohne Netz sagt sie, dass die Fotos sicher auf dem Handy liegen und später hochgeladen werden.',
+    'Gilt genauso für die Anlagen- und Bauphasen-Fotos und am PC beim Hineinziehen. Solange das iPhone die Bilder aus der Galerie noch übergibt, steht „Fotos werden übernommen …" da.' ]},
   { v:191, titel:'Fotos zwischen Geräten · Korrekturen', punkte:[
     'Fotos, die ein Kollege an einer Position hinzufügt, löscht oder als Typenschild übernimmt, erscheinen jetzt auch auf den anderen Geräten richtig. Vorher konnte ein Gerät mit altem Stand ein neues Foto beim nächsten Abhaken wieder entfernen oder ein umgehängtes doppelt anlegen.',
     '🏷 „Als Typenschild" fragt jetzt kurz nach – ein versehentlicher Tipp hängt kein Foto mehr um. Beim Hochladen mehrerer Fotos sagt die Meldung, wie viele wirklich gespeichert wurden.' ]},
@@ -4507,7 +4550,8 @@ function selectFotoSrc(src){
   else inp.multiple=true;                                       // Galerie: mehrere Bilder auf einmal (v190)
   inp.style.display='none';
   document.body.appendChild(inp);
-  inp.addEventListener('change', async function(e){ const fs=[...(e.target.files||[])]; e.target.remove(); await fotosNacheinander(fs); });
+  fotoWahlWarten(inp);                                          // Hinweis, solange das Handy die Bilder noch übergibt
+  inp.addEventListener('change', function(e){ const fs=[...(e.target.files||[])]; e.target.remove(); fotosNacheinander(fs); });
   inp.click();
 }
 
@@ -4554,49 +4598,208 @@ async function tryCompressImage(file){
   });
 }
 
-// Gemeinsame Speicher-Logik für Haupt-Fotos (egal ob Kamera oder Galerie).
-async function doFotoUpload(file){
-  if(!file||!FPOS)return;
-  showLoader('Foto wird gespeichert'+(FOTO_ZAEHLER||'')+' …');
-  try {
-    const uploadFile = await tryCompressImage(file);
-    // <Position>_<JJMMTT>_<ts>.jpg (ab 12.10.2026, vorher <Position>_<ts>.jpg): Position
-    // vorn, damit im Anlagen-Ordner die Fotos EINER Position beisammen stehen, dann ein
-    // lesbares Datum. Der Millisekunden-Stempel bleibt AM ENDE – fotoTimestamp() und
-    // der Bericht lesen ihn dort.
-    const _ts = uniqTs();
-    const fname = folderFor(FPOS) + '/' + fotoPosTeil(FPOS) + '_' + vaDatum(new Date(_ts)) + '_' + _ts + '.jpg';
-    // Lokal ablegen + in die Warteschlange legen (funktioniert auch offline, kein Warten auf Upload)
-    await queueUpload(fname, uploadFile, 'image/jpeg', FPOS);
-    gs(FPOS).fotos.push(fname);
-    saveFotos(FPOS);
-    updFG(FPOS);rc(FPOS);upStats();
-    hideLoader();
-    return true;
-  } catch(e) {
-    hideLoader();
-    console.warn('Foto speichern fehlgeschlagen:', e.message);
-    alert('Foto konnte nicht gespeichert werden'+(FOTO_ZAEHLER||'')+'.');
-    return false;
-  }
-}
-// Mehrere Fotos nacheinander ablegen (Galerie-Mehrfachauswahl, v190) – jede Datei
-// einzeln über doFotoUpload (Komprimierung, Outbox), mit Zähler im Ladehinweis.
-async function fotosNacheinander(files){
+// ── Fotos ablegen ohne Sperrbildschirm (v192) ─────────────────────────────────
+// Bis v191 lag beim Ablegen über der ganzen App ein dunkler Ladehinweis, je Bild
+// neu – bei 8 Fotos 10–25 s nichts bedienbar, und das anschließende Hochladen sah
+// man nur oben klein („↻ 8 wird synchronisiert…"). Monteure hielten die App für
+// abgestürzt. Jetzt: Auswahl -> sofort Platzhalter-Kacheln an der Position ->
+// EIN Hintergrund-Arbeiter verkleinert und legt nacheinander ab (Outbox wie bisher)
+// -> flushOutbox meldet je Datei „wird hochgeladen" / „in SharePoint". Unten zeigt
+// die Leiste #uplBar Zähler und Balken. Die App bleibt die ganze Zeit bedienbar.
+// Stand je Datei: wait -> prep -> saved (auf dem Gerät, wartet) -> up -> ok | err
+var UPL_RANG={wait:0,prep:1,saved:2,up:3,ok:4,err:5};
+var UPL_JOBS=[];          // noch nicht abgelegte Aufträge {id,file,ziel,st}
+var UPL_ST={};            // Dateiname -> Stand, für die Kacheln (saved/up/ok)
+var UPL_RUNDE=null;       // aktuelle Leisten-Runde {n,ok,err,saved,fnames:Set,txt}
+var UPL_LAEUFT=false, UPL_ID=0, UPL_HIDE_T=null, UPL_STILL=0;   // var: flushOutbox kann vor dieser Zeile laufen
+function uplRunde(){ if(!UPL_RUNDE) UPL_RUNDE={n:0,err:0,fnames:new Set(),txt:''}; return UPL_RUNDE; }
+// Fotos in die Warteschlange legen. ziel = {art:'pos',pos} oder {art:'etage',idx,kat,album}.
+function uplStarte(files, ziel){
   const bilder=(files||[]).filter(f=>f && (!f.type || f.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name||'')));
-  if(!bilder.length) return;
-  const pos=FPOS; let ok=0;
-  for(let k=0;k<bilder.length;k++){
-    FPOS=pos;   // doFotoUpload liest FPOS – festhalten, falls zwischendurch etwas anderes geöffnet wird
-    if(bilder.length>1) FOTO_ZAEHLER=' ('+(k+1)+' von '+bilder.length+')';
-    if(await doFotoUpload(bilder[k])) ok++;
-  }
-  FOTO_ZAEHLER='';
-  if(bilder.length>1) showToast(ok===bilder.length ? (ok+' Fotos gespeichert') : (ok+' von '+bilder.length+' Fotos gespeichert'), ok===bilder.length?undefined:{bg:'#8b6d22'});
+  if(!bilder.length) return 0;
+  const r=uplRunde();
+  clearTimeout(UPL_HIDE_T);
+  r.txt = ziel.art==='pos' ? posLabel(ziel.pos) : (ziel.txt||'');
+  bilder.forEach(f=>{ UPL_JOBS.push({id:++UPL_ID, file:f, ziel:ziel, st:'wait'}); r.n++; });
+  if(ziel.art==='pos') updFG(ziel.pos);       // Platzhalter sofort zeigen
+  uplBar();
+  uplArbeiter();
+  return bilder.length;
 }
-let FOTO_ZAEHLER='';
+async function uplArbeiter(){
+  if(UPL_LAEUFT) return;
+  UPL_LAEUFT=true;
+  try{
+    while(UPL_JOBS.length){
+      const job=UPL_JOBS[0];
+      job.st='prep';
+      if(job.ziel.art==='pos') updFG(job.ziel.pos);
+      // Der Oberfläche kurz Luft lassen (Kachel zeichnen), bevor das Verkleinern rechnet
+      await new Promise(res=>setTimeout(res,30));
+      let fname=null;
+      try{ fname = job.ziel.art==='etage' ? await uplEtage(job) : await uplPos(job); }
+      catch(e){ console.warn('Foto speichern fehlgeschlagen:', (e&&e.message)||e); }
+      UPL_JOBS.shift();
+      const r=uplRunde();
+      if(fname){
+        r.fnames.add(fname);
+        let wartet=false; try{ wartet=!!(await idbGet('outbox','file|'+fname)); }catch(e){}
+        uplSetze(fname, wartet?'saved':'ok');   // ohne Warteschlange: schon direkt hochgeladen
+      } else r.err++;
+      if(job.ziel.art==='pos') updFG(job.ziel.pos);
+      uplBar();
+    }
+  } finally { UPL_LAEUFT=false; }
+  uplBar();
+}
+async function uplPos(job){
+  const pos=job.ziel.pos;
+  const uploadFile = await tryCompressImage(job.file);
+  // <Position>_<JJMMTT>_<ts>.jpg (ab 12.10.2026, vorher <Position>_<ts>.jpg): Position
+  // vorn, damit im Anlagen-Ordner die Fotos EINER Position beisammen stehen, dann ein
+  // lesbares Datum. Der Millisekunden-Stempel bleibt AM ENDE – fotoTimestamp() und
+  // der Bericht lesen ihn dort.
+  const _ts = uniqTs();
+  const fname = folderFor(pos) + '/' + fotoPosTeil(pos) + '_' + vaDatum(new Date(_ts)) + '_' + _ts + '.jpg';
+  // Lokal ablegen + in die Warteschlange legen (funktioniert auch offline)
+  await queueUpload(fname, uploadFile, 'image/jpeg', pos);
+  try{ IMG_CACHE[fname]=URL.createObjectURL(uploadFile); }catch(e){}   // Vorschau sofort, ohne Umweg über den Speicher
+  UPL_ST[fname]='saved';
+  gs(pos).fotos.push(fname);
+  saveFotos(pos);
+  rc(pos); upStats();
+  return fname;
+}
+async function uplEtage(job){
+  const z=job.ziel; const sec=etSec(z.idx);
+  if(!sec) throw new Error('Etage nicht gefunden');
+  const uf=await tryCompressImage(job.file);
+  const ts=uniqTs();                                      // eindeutiger Zeitstempel je Bild
+  // Datum VORN im Namen (JJMMTT wie bei den Protokollen, §Dateibenennung): nach Namen
+  // sortiert liegt der Ordner in SharePoint dann chronologisch und je Tag nach
+  // Kategorie beisammen – ohne Unterordner je Tag. Der Millisekunden-Stempel bleibt
+  // hinten, er hält den Namen eindeutig. Bestandsfotos behalten ihren alten Namen.
+  const fname=etageFolder(sec, z.album)+'/'+vaDatum(new Date(ts))+'_'+(vaSan(z.kat)||'Foto')+'_'+ts+'.jpg';
+  const key=EKEY(sec);
+  await queueUpload(fname, uf, 'image/jpeg', key);
+  try{ IMG_CACHE[fname]=URL.createObjectURL(uf); }catch(e){}
+  gsE(key)[z.album].push({fname:fname, kat:z.kat, ts:ts, by:USER||''});
+  saveEtage(key);
+  updEtageBar(z.idx);                                     // Zähler in der Etagenleiste
+  const eov=document.getElementById('etOv');
+  if(eov && eov.style.display!=='none' && EF_IDX===z.idx) renderEtageOverlay(z.idx);
+  return fname;
+}
+// Stand einer Datei setzen – nur vorwärts (eine spätere Meldung „abgelegt" darf ein
+// bereits „hochgeladen" nicht zurückdrehen). Ausnahme: Netzabbruch -> uplSetze(f,'saved',true).
+function uplSetze(fname, st, zurueck){
+  if(!fname) return;
+  const alt=UPL_ST[fname];
+  if(alt===undefined && !(UPL_RUNDE && UPL_RUNDE.fnames.has(fname))) return;   // nicht aus dieser Runde
+  if(!zurueck && alt!==undefined && UPL_RANG[alt]>=UPL_RANG[st]) return;
+  UPL_ST[fname]=st;
+  uplKachel(fname);
+  uplBar();
+}
+// Merkzeichen an einer schon gezeichneten Kachel aktualisieren (ohne die Galerie neu zu bauen)
+function uplKachelHtml(fname){
+  const st=UPL_ST[fname];
+  if(st==='saved') return '<span class="upl saved" title="Auf dem Gerät gesichert – wartet auf die Übertragung">&#8593;</span>';
+  if(st==='up') return '<span class="upl up" title="Wird hochgeladen"></span>';
+  if(st==='ok') return '<span class="upl ok" title="In SharePoint">&#10003;</span>';
+  return '';
+}
+function uplKachel(fname){
+  document.querySelectorAll('.fth img[data-src], .etth img[data-src]').forEach(img=>{
+    if(img.dataset.src!==fname) return;
+    const th=img.parentElement; const alt=th.querySelector('.upl'); if(alt) alt.remove();
+    const h=uplKachelHtml(fname); if(h) th.insertAdjacentHTML('beforeend', h);
+  });
+}
+// Platzhalter für noch nicht abgelegte Fotos einer Position (in updFG angehängt)
+function uplPlatzhalter(pos){
+  return UPL_JOBS.filter(j=>j.ziel.art==='pos' && j.ziel.pos===pos).map(j=>
+    '<div class="fth-wrap"><div class="fth upl-ph '+(j.st==='prep'?'prep':'')+'">'+(j.st==='prep'?'wird<br>vorbereitet':'wartet')+'</div></div>').join('');
+}
+// Leiste unten: Zähler + Balken; grün wenn fertig, braun ohne Netz
+function uplBar(){
+  const r=UPL_RUNDE;
+  let el=document.getElementById('uplBar');
+  if(!r || !r.n){ if(el) el.style.display='none'; return; }
+  if(!el){
+    el=document.createElement('div'); el.id='uplBar';
+    el.title='Antippen zum Ausblenden – das Hochladen läuft weiter';
+    el.onclick=uplBarZu;
+    document.body.appendChild(el);
+  }
+  let ok=0, gesichert=0;
+  r.fnames.forEach(f=>{ const s=UPL_ST[f]; if(s==='ok') ok++; else gesichert++; });
+  const offen=UPL_JOBS.length, n=r.n, fertig=!offen && !gesichert;
+  const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let kl='', l1, rechts='', l2, pct=Math.round(100*ok/n), unbest=false;
+  // „Steht" erst melden, wenn seit 2 s kein Sync läuft – zwischen zwei Durchgängen
+  // liegen ein paar hundert ms, die sollen nicht als Stillstand aufblitzen.
+  let steht=false;
+  if(!offen && !fertig && navigator.onLine && !_flushing){
+    if(!UPL_STILL){ UPL_STILL=Date.now(); setTimeout(uplBar, 2100); }
+    steht = Date.now()-UPL_STILL >= 2000;
+  } else UPL_STILL=0;
+  if(fertig && r.err){
+    kl='fehler'; l1='&#9888; '+ok+' von '+n+' Fotos hochgeladen';
+    l2=r.err+' Foto'+(r.err>1?'s':'')+' konnten nicht gespeichert werden – bitte erneut wählen.';
+  } else if(fertig){
+    kl='fertig'; l1='&#10003; '+(n>1?(n+' Fotos'):'Foto')+' hochgeladen'; l2=esc(r.txt);
+  } else if(!offen && !navigator.onLine){
+    kl='offline'; l1='&#128247; '+(n>1?(gesichert+' Fotos'):'Foto')+' auf dem Gerät gesichert';
+    l2='Sie werden hochgeladen, sobald wieder Netz da ist.';
+  } else if(steht){
+    kl='offline'; l1='&#128247; '+gesichert+' Foto'+(gesichert>1?'s':'')+' auf dem Gerät gesichert'; rechts=ok+' von '+n;
+    l2='Die Übertragung wird automatisch wiederholt.';
+  } else {
+    kl='lauf'; l1='&#128247; Foto'+(n>1?'s werden':' wird')+' hochgeladen'; rechts=ok+' von '+n;
+    l2='Du kannst weiterarbeiten – die App lädt im Hintergrund.';
+    unbest = !ok;               // noch nichts fertig: laufender Balken statt 0 %
+  }
+  el.className=kl;
+  el.innerHTML='<div class="l1"><span>'+l1+'</span><span>'+rechts+'</span></div><div class="l2">'+l2+'</div>'+
+    (kl==='fertig'?'':'<div class="pg"><i class="'+(unbest?'unbest':'')+'" style="width:'+pct+'%"></i></div>');
+  el.style.display='block';
+  clearTimeout(UPL_HIDE_T);
+  if(kl==='fertig') UPL_HIDE_T=setTimeout(uplRundeEnde, 4000);
+}
+function uplBarZu(){
+  const el=document.getElementById('uplBar'); if(el) el.style.display='none';
+  // Fertige Runde abschließen; eine laufende läuft weiter (Leiste kommt beim nächsten Schritt wieder)
+  if(!UPL_JOBS.length && UPL_RUNDE && [...UPL_RUNDE.fnames].every(f=>UPL_ST[f]==='ok')) uplRundeEnde();
+}
+function uplRundeEnde(){
+  clearTimeout(UPL_HIDE_T);
+  const r=UPL_RUNDE; UPL_RUNDE=null;
+  if(r) r.fnames.forEach(f=>{ delete UPL_ST[f]; uplKachel(f); });   // Haken wieder weg
+  const el=document.getElementById('uplBar'); if(el) el.style.display='none';
+}
+// Galerie/Kamera und Drag & Drop auf eine Position
+function fotosNacheinander(files){ if(!FPOS) return; uplStarte(files, {art:'pos', pos:FPOS}); }
 // Fallback: das statische Eingabefeld nutzt dieselbe Logik.
 document.getElementById('fi').addEventListener('change',function(e){ fotosNacheinander([...(e.target.files||[])]); e.target.value=''; });
+// Zwischen „Hinzufügen" in der Galerie und dem Moment, in dem die App die Bilder
+// bekommt, wandelt das iPhone sie erst um – je nach Anzahl einige Sekunden, in denen
+// nichts zu sehen war. Kommt der Browser zurück, die Dateien aber noch nicht, gleich
+// einen Hinweis zeigen. Bei „Abbrechen" (cancel-Ereignis bzw. nach 12 s) wieder weg.
+function fotoWahlWarten(inp){
+  let da=false, gezeigt=false, t1=null, t2=null;
+  const weg=()=>{ clearTimeout(t1); clearTimeout(t2); window.removeEventListener('focus', zurueck); document.removeEventListener('visibilitychange', zurueck); da=true; if(gezeigt){ gezeigt=false; hideToast(); } };
+  const zurueck=()=>{
+    if(document.visibilityState==='hidden' || da) return;
+    clearTimeout(t1);
+    t1=setTimeout(()=>{ if(da) return; showToast('Fotos werden übernommen …',{bg:'#2b2b2b',persist:true}); gezeigt=true; t2=setTimeout(weg,12000); }, 500);
+  };
+  window.addEventListener('focus', zurueck);
+  document.addEventListener('visibilitychange', zurueck);
+  inp.addEventListener('change', weg);
+  inp.addEventListener('cancel', weg);
+  return weg;
+}
 
 // ── Fotos per Drag & Drop auf die Position (Desktop) ──────────────────────────
 // Am Rechner liegen die Bilder meist schon im Finder/Explorer oder als Screenshot vor;
@@ -4650,8 +4853,7 @@ document.addEventListener('drop',async e=>{
   // Etagen-Album: erst Kategorie abfragen (Pflicht), dann ablegen.
   if(ziel.art==='etage'){ etDropStart(ziel.idx, ziel.album, bilder); return; }
   if(ziel.art==='ra'){ await raDropFotos(ziel.pos, ziel.idx, bilder); return; }
-  FPOS=ziel.pos;
-  for(const f of bilder) await doFotoUpload(f);   // nacheinander: jede Datei einzeln in die Outbox
+  uplStarte(bilder, {art:'pos', pos:ziel.pos});   // Hintergrund-Warteschlange wie Galerie (v192)
 });
 function fotoTimestamp(src){
   // Aus URL/Filename Date.now() extrahieren -> formatiertes Datum
@@ -4672,8 +4874,8 @@ function updFG(pos){
   if(g){
     g.innerHTML=s.fotos.map((src,i)=>{
       const ts = fotoTimestamp(src);
-      return `<div class="fth-wrap"><div class="fth" draggable="${tsLeer?'true':'false'}" data-fpos="${pos}" data-fi="${i}" onclick="olb('${pos}',${i})"><img class="fth-img" draggable="false" data-src="${src}" data-pos="${pos}" data-idx="${i}" id="IMG_${id}_${i}" alt="Foto"><button class="fdel" onclick="event.stopPropagation();df('${pos}',${i})">&#10005;</button>${tsLeer?`<button class="fts" title="Als Typenschild übernehmen" onclick="event.stopPropagation();fotoAlsTypenschild('${pos}',${i},true)">&#127991;</button>`:''}</div>${ts?`<div class="fth-date">${ts}</div>`:''}</div>`;
-    }).join('');
+      return `<div class="fth-wrap"><div class="fth" draggable="${tsLeer?'true':'false'}" data-fpos="${pos}" data-fi="${i}" onclick="olb('${pos}',${i})"><img class="fth-img" draggable="false" data-src="${src}" data-pos="${pos}" data-idx="${i}" id="IMG_${id}_${i}" alt="Foto"><button class="fdel" onclick="event.stopPropagation();df('${pos}',${i})">&#10005;</button>${tsLeer?`<button class="fts" title="Als Typenschild übernehmen" onclick="event.stopPropagation();fotoAlsTypenschild('${pos}',${i},true)">&#127991;</button>`:''}${uplKachelHtml(src)}</div>${ts?`<div class="fth-date">${ts}</div>`:''}</div>`;
+    }).join('') + uplPlatzhalter(pos);
     // Lazy-Loading: nur Bilder im Sichtfeld werden geladen
     s.fotos.forEach((src,i)=>{
       const img=document.getElementById('IMG_'+id+'_'+i);
@@ -4880,7 +5082,7 @@ function renderEtageOverlay(idx){
         const dstr=ts?ts.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'';
         return '<div class="etcell">'+
           '<div class="etkat">'+escapeHtml(x.r.kat||'—')+'</div>'+
-          '<div class="etth" onclick="olbEt('+idx+','+x.oi+')"><img id="ETIMG_'+idx+'_'+x.oi+'" alt="Foto"><button class="fdel" onclick="event.stopPropagation();etDel('+idx+','+x.oi+')">&#10005;</button></div>'+
+          '<div class="etth" onclick="olbEt('+idx+','+x.oi+')"><img id="ETIMG_'+idx+'_'+x.oi+'" data-src="'+escapeHtml(x.r.fname||'')+'" alt="Foto"><button class="fdel" onclick="event.stopPropagation();etDel('+idx+','+x.oi+')">&#10005;</button>'+uplKachelHtml(x.r.fname)+'</div>'+
           '<div class="etmeta">'+dstr+(x.r.by?((dstr?' · ':'')+escapeHtml(x.r.by)):'')+'</div>'+
         '</div>';
       }).join('')+'</div>').join('')
@@ -4964,10 +5166,14 @@ function etPickFile(src){
   if(src==='cam') inp.setAttribute('capture','environment');   // Kamera: ein Bild pro Aufnahme (Browser-Limit)
   else inp.multiple=true;                                       // Galerie: mehrere auf einmal
   inp.style.display='none'; document.body.appendChild(inp);
-  inp.addEventListener('change', async function(ev){ const files=Array.prototype.slice.call(ev.target.files||[]); const ov=document.getElementById('etKatOv'); if(ov) ov.remove(); await etDoUpload(EF_IDX, EF_KAT, files); inp.remove(); });
+  fotoWahlWarten(inp);
+  inp.addEventListener('change', function(ev){ const files=Array.prototype.slice.call(ev.target.files||[]); const ov=document.getElementById('etKatOv'); if(ov) ov.remove(); etDoUpload(EF_IDX, EF_KAT, files); inp.remove(); });
   inp.click();
 }
-async function etDoUpload(idx, kat, files){
+// Etagen-/Bauphasen-Album: über dieselbe Hintergrund-Warteschlange wie die Positionsfotos
+// (v192, vorher Sperrbildschirm „Foto k von n wird gespeichert …"). Ablagename und
+// Albumeintrag bildet uplEtage().
+function etDoUpload(idx, kat, files){
   const sec=etSec(idx);
   if(!sec) return;
   if(files && !Array.isArray(files)) files=[files];         // Einzeldatei -> Liste
@@ -4975,28 +5181,8 @@ async function etDoUpload(idx, kat, files){
   if(!files.length) return;
   if(!PID){ alert('Keine Baustelle geöffnet.'); return; }
   const album=(EF_ALBUM==='bfotos')?'bfotos':'efotos';       // Album beim Start festhalten
-  const key=EKEY(sec); const n=files.length; let ok=0;
-  for(let i=0;i<n;i++){
-    showLoader(n>1 ? ('Foto '+(i+1)+' von '+n+' wird gespeichert …') : 'Foto wird gespeichert...');
-    try{
-      const uf=await tryCompressImage(files[i]);
-      const ts=uniqTs();                                      // eindeutiger Zeitstempel je Bild
-      // Datum VORN im Namen (JJMMTT wie bei den Protokollen, §Dateibenennung): nach Namen
-      // sortiert liegt der Ordner in SharePoint dann chronologisch und je Tag nach
-      // Kategorie beisammen – ohne Unterordner je Tag. Der Millisekunden-Stempel bleibt
-      // hinten, er hält den Namen eindeutig. Bestandsfotos behalten ihren alten Namen.
-      const fname=etageFolder(sec, album)+'/'+vaDatum(new Date(ts))+'_'+(vaSan(kat)||'Foto')+'_'+ts+'.jpg';
-      await queueUpload(fname, uf, 'image/jpeg', key);
-      gsE(key)[album].push({fname:fname, kat:kat, ts:ts, by:USER||''});
-      ok++;
-    }catch(e){ console.warn('Etagenfoto übersprungen:', e&&e.message); }
-  }
-  if(ok) saveEtage(key);
-  hideLoader();
-  updEtageBar(idx);                                           // Zähler in der Etagenleiste (Album ggf. gar nicht offen)
-  const eov=document.getElementById('etOv');
-  if(eov && eov.style.display!=='none') renderEtageOverlay(idx);
-  if(ok<n) alert((n-ok)+' von '+n+' Foto(s) konnten nicht gespeichert werden.');
+  const titel=(ET_ALBUMS[album]||ET_ALBUMS.efotos).title;
+  uplStarte(files, {art:'etage', idx:idx, kat:kat, album:album, txt:(sec.label||sec.pos)+' · '+titel+' · '+kat});
 }
 function etDel(idx, oi){
   const sec=etSec(idx); if(!sec) return;
