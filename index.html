@@ -2458,8 +2458,11 @@ function startData(){
 // APP_VERSION bei jedem Release zusammen mit sw.js hochzählen und oben einen
 // CHANGELOG-Eintrag ergänzen. Es werden nur Punkte gezeigt, die neuer sind als
 // die zuletzt vom Nutzer gesehene Version.
-const APP_VERSION = 196;
+const APP_VERSION = 197;
 const CHANGELOG = [
+  { v:197, titel:'Abgleich mit Claude ist freigeschaltet', punkte:[
+    'Unter <b>„➕ Neue Baustelle"</b> ist jetzt „✨ Stückliste + Installationsplan – Claude gleicht ab" vorausgewählt: Excel-Stückliste und Plan als PDF hochladen, den Rest erledigt der Abgleich.',
+    'Der Abgleich dauert meist 1–3 Minuten. Meldet er einen Fehler, ist nichts verloren – in der Baustelle lässt er sich über „✨ Abgleich mit Claude starten" wiederholen.' ]},
   { v:196, titel:'Neue Baustelle: Claude gleicht Stückliste und Plan ab', punkte:[
     'Eine Baustelle kann jetzt <b>jeder</b> anlegen: Excel-Stückliste so, wie sie aus der Auftragsbearbeitung kommt, und den Installationsplan als PDF hochladen – Claude gliedert die Positionen und legt je Position fest, was zu tun ist (Montage, Sanitär, Elektro, Potentialausgleich, Nachunternehmer).',
     'Wo Claude sich nicht sicher ist, steht in der Baustelle ein Hinweis. Bauleitung oder Innendienst bestätigen diese Leistungen in der neuen Prüfansicht – mit dem Plan daneben.',
@@ -13476,7 +13479,7 @@ function kleinLV(){
 //         Baustelle   p.abgleich = {stand:'wartet'|'offen'|'fertig', offen, anzahl, plaene:[{n,f}], liste, von, ts}
 //         Dateien     _abgleich/<pid>/stueckliste.json · plan-N.pdf · ergebnis.json
 //           (am pid, nicht am Namen – übersteht Umbenennen)
-let ABGLEICH_URL='';   // Adresse des Serverstücks; leer = noch nicht eingerichtet
+let ABGLEICH_URL='https://kpc-abgleich-bkfcfcbrapf6gqd5.germanywestcentral-01.azurewebsites.net/api/abgleich';   // Adresse des Serverstücks; leer = noch nicht eingerichtet
 const AG_MAX_MB=20, AG_MAX_PLAENE=5, AG_MAX_ZEILEN=2500;
 const AG_GEW=[['M','Montage'],['S','Sanitär'],['E','Elektro'],['PA','Pot.-Ausgleich'],['NU','Nachunternehmer']];
 let AG_LAUF=false, AG_TICK=null, AG_P=null;
