@@ -2458,8 +2458,14 @@ function startData(){
 // APP_VERSION bei jedem Release zusammen mit sw.js hochzählen und oben einen
 // CHANGELOG-Eintrag ergänzen. Es werden nur Punkte gezeigt, die neuer sind als
 // die zuletzt vom Nutzer gesehene Version.
-const APP_VERSION = 197;
+const APP_VERSION = 198;
 const CHANGELOG = [
+  { v:198, titel:'Abgleich mit Claude läuft jetzt im Hintergrund', punkte:[
+    'Der Abgleich bricht bei großen Stücklisten nicht mehr nach knapp 4 Minuten ab. Er läuft auf dem Server weiter, die App holt das Ergebnis ab.',
+    'Geht das Fenster zwischendurch zu: in der Baustelle auf „✨ Abgleich mit Claude starten" tippen. Die App holt dann das fertige Ergebnis – es wird nicht noch einmal gerechnet.',
+    'Starten zwei Kollegen denselben Abgleich, rechnet Claude nur einmal.',
+    'Erkennt die App in der Stückliste keine Preisspalte, fragt sie vor dem Hochladen nach.',
+    'Positionsnummern mit Sonderzeichen (z. B. „3/4") werden angepasst und zum Prüfen markiert.' ]},
   { v:197, titel:'Abgleich mit Claude ist freigeschaltet', punkte:[
     'Unter <b>„➕ Neue Baustelle"</b> ist jetzt „✨ Stückliste + Installationsplan – Claude gleicht ab" vorausgewählt: Excel-Stückliste und Plan als PDF hochladen, den Rest erledigt der Abgleich.',
     'Der Abgleich dauert meist 1–3 Minuten. Meldet er einen Fehler, ist nichts verloren – in der Baustelle lässt er sich über „✨ Abgleich mit Claude starten" wiederholen.' ]},
@@ -13476,7 +13482,8 @@ function kleinLV(){
 //
 // Daten:  LV-Eintrag  it.ag = {s:1|0|2, g:'Grund', p:'laut Plan', von, am}
 //           s 1 = Claude sicher · 0 = bitte bestätigen · 2 = von Hand bestätigt
-//         Baustelle   p.abgleich = {stand:'wartet'|'offen'|'fertig', offen, anzahl, plaene:[{n,f}], liste, von, ts}
+//         Baustelle   p.abgleich = {stand:'wartet'|'offen'|'fertig', offen, anzahl, plaene:[{n,f}], liste, von, ts,
+//                                   auftrag:{id,ts}}   (auftrag = laufender Auftrag auf dem Server)
 //         Dateien     _abgleich/<pid>/stueckliste.json · plan-N.pdf · ergebnis.json
 //           (am pid, nicht am Namen – übersteht Umbenennen)
 let ABGLEICH_URL='https://kpc-abgleich-bkfcfcbrapf6gqd5.germanywestcentral-01.azurewebsites.net/api/abgleich';   // Adresse des Serverstücks; leer = noch nicht eingerichtet
@@ -13501,7 +13508,7 @@ function agWizHtml(){
     '<input id="agPlaene" type="file" accept=".pdf,application/pdf" multiple onchange="agWizInfo()" style="width:100%;color:#fff;font-size:13px;margin-bottom:8px">'+
     '<div id="agWizInfo" style="font-size:12px;color:#a8a8a8;margin-bottom:6px"></div>'+
     '<div style="font-size:11.5px;color:#a8a8a8;line-height:1.5;margin-bottom:12px">Claude liest beide Dateien, gliedert die Positionen in Reiter und Anlagen und legt je Position fest, was zu tun ist (Montage, Sanitär, Elektro, Potentialausgleich, Nachunternehmer). '+
-    'Dauert meist 1–3 Minuten. Wo Claude nicht sicher ist, bestätigt Bauleitung oder Innendienst danach. Ohne Plan schlägt Claude die Leistungen nach Gerätetyp vor. Preisspalten werden nicht mitgeschickt.</div>';
+    'Dauert meist 2–5 Minuten. Wo Claude nicht sicher ist, bestätigt Bauleitung oder Innendienst danach. Ohne Plan schlägt Claude die Leistungen nach Gerätetyp vor. Erkannte Preisspalten werden nicht mitgeschickt.</div>';
 }
 function agWizDateien(){
   const l=document.getElementById('agListe'), p=document.getElementById('agPlaene');
@@ -13539,7 +13546,9 @@ async function agExcelZeilen(file){
   (kopf||[]).forEach((c,i)=>{ if(c && c.length<30 && AG_PREIS.test(c)) weg[i]=1; });
   const nWeg=Object.keys(weg).length;
   if(nWeg) best=best.map(r=>r.filter((c,i)=>!weg[i])).filter(r=>r.some(c=>c));
-  return {zeilen:best, ohnePreis:nWeg};
+  // Wurde keine Preisspalte erkannt, stehen aber Geldbeträge in der Tabelle, muss der Anleger das wissen.
+  const geld=nWeg?0:best.reduce((a,r)=>a+r.filter(c=>/€|\bEUR\b/i.test(c)).length,0);
+  return {zeilen:best, ohnePreis:nWeg, preisUnklar:!nWeg && (!kopf || geld>=3)};
 }
 // Prüft die Auswahl im Assistenten; null = abbrechen (Meldung ist schon gezeigt)
 async function agWizLesen(){
@@ -13553,6 +13562,7 @@ async function agWizLesen(){
   catch(e){ alert('Die Stückliste konnte nicht gelesen werden ('+((e&&e.message)||e)+').\n\nBitte als Excel-Datei (.xlsx) speichern und noch einmal versuchen.'); return null; }
   if(x.zeilen.length<2){ alert('In der Stückliste stehen keine Zeilen.'); return null; }
   if(x.zeilen.length>AG_MAX_ZEILEN){ alert('Die Stückliste hat '+x.zeilen.length+' Zeilen – höchstens '+AG_MAX_ZEILEN+'.\n\nBitte in zwei Teilen anlegen oder überflüssige Blätter entfernen.'); return null; }
+  if(x.preisUnklar && !confirm('In der Stückliste wurde keine Preisspalte erkannt (z. B. weil die Kopfzeile fehlt).\n\nStehen Preise darin, werden sie an Claude mitgeschickt.\n\nTrotzdem fortfahren?')) return null;
   if(!d.plaene.length && !confirm('Es ist kein Installationsplan ausgewählt.\n\nOhne Plan schlägt Claude die Leistungen nur nach dem Gerätetyp vor – das ist ungenauer.\n\nTrotzdem ohne Plan anlegen?')) return null;
   return {name:d.liste.name, zeilen:x.zeilen, plaene:d.plaene.map(p=>({name:p.name, blob:p}))};
 }
@@ -13579,27 +13589,67 @@ function agB64(blob){
     r.onload=()=>{ const s=String(r.result||''); ok(s.slice(s.indexOf(',')+1)); };
     r.onerror=()=>nein(new Error('Datei nicht lesbar')); r.readAsDataURL(blob); });
 }
-async function agRuf(body){
+// Der Abgleich läuft auf dem Server im Hintergrund: Auftrag abgeben, dann alle paar Sekunden nachfragen.
+// So greift die 230-Sekunden-Grenze von Azure nicht mehr, und ein geschlossenes Fenster kostet keinen zweiten Lauf.
+const AG_MAX_MIN=15;
+function agId(){
+  if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const b=new Uint8Array(16); crypto.getRandomValues(b); b[6]=(b[6]&15)|64; b[8]=(b[8]&63)|128;
+  const h=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+  return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+}
+async function agFrag(methode, id, body){
   const token=await getToken();
-  const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
-  const tm=ctl?setTimeout(()=>ctl.abort(), 245000):null;
   let res;
-  try{ res=await fetch(ABGLEICH_URL, Object.assign({method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body:JSON.stringify(body)}, ctl?{signal:ctl.signal}:{})); }
-  catch(e){ throw new Error('Der Server für den Abgleich ist nicht erreichbar – oder der Abgleich hat zu lange gedauert (Grenze: etwa 4 Minuten).'); }
-  finally{ if(tm) clearTimeout(tm); }
+  try{ res=await fetch(ABGLEICH_URL+'/'+id, {method:methode, headers:Object.assign({'Authorization':'Bearer '+token}, body?{'Content-Type':'application/json'}:{}), body:body||undefined}); }
+  catch(e){ const er=new Error('Der Server für den Abgleich ist gerade nicht erreichbar. Ein laufender Abgleich geht dabei nicht verloren.'); er.netz=true; throw er; }
   let d=null; try{ d=await res.json(); }catch(e){}
-  if(!res.ok || !d || d.fehler) throw new Error((d&&d.fehler)||('Der Server meldet einen Fehler ('+res.status+').'));
-  // Nichts ungeprüft übernehmen: an der Positionsnummer hängen später alle Stände.
+  return {status:res.status, d};
+}
+// Wartet auf das Ergebnis. e.netz = Verbindung weg (Auftrag läuft evtl. weiter), e.neu = Server kennt den Auftrag nicht.
+async function agAbholen(id, seit){
+  let aus=0;
+  for(;;){
+    let r=null;
+    try{ r=await agFrag('GET', id); }catch(e){ if(++aus>=8) throw e; }
+    if(r){
+      const d=r.d||{};
+      if(r.status===200 && d.stand==='fertig' && d.ergebnis) return d.ergebnis;
+      if(r.status===200 && d.stand==='fehler') throw new Error(d.fehler||'Der Abgleich ist fehlgeschlagen.');
+      if(r.status===404){ const e=new Error('Der Server kennt diesen Abgleich nicht mehr.'); e.neu=true; throw e; }
+      if(r.status===401) throw new Error((d&&d.fehler)||'Nicht angemeldet.');
+      if(r.status===200) aus=0;
+      else if(++aus>=8){ const e=new Error('Der Server meldet einen Fehler ('+r.status+').'); e.netz=true; throw e; }
+    }
+    if(Date.now()-seit > AG_MAX_MIN*60000) throw new Error('Der Abgleich dauert ungewöhnlich lange (über '+AG_MAX_MIN+' Minuten) und wurde aufgegeben.');
+    await new Promise(ok=>setTimeout(ok,5000));
+  }
+}
+// Nichts ungeprüft übernehmen: an der Positionsnummer hängen später alle Stände, Ordner und Schaltflächen.
+function agErgPruef(d){
   const gesehen={}; let n=0;
-  if(!Array.isArray(d.lv) || !d.lv.length) throw new Error('Das Ergebnis enthält keine Positionen.');
+  const nr=v=>String(v==null?'':v).replace(/\s+/g,'').replace(/[^A-Za-z0-9._-]/g,'-');
+  if(!d || !Array.isArray(d.lv) || !d.lv.length) throw new Error('Das Ergebnis enthält keine Positionen.');
   d.lv.forEach(s=>{ if(!s || !s.pos || !Array.isArray(s.subsections)) throw new Error('Das Ergebnis ist unvollständig.');
+    s.pos=nr(s.pos);
     s.subsections.forEach(su=>{ if(!su || !su.pos || !Array.isArray(su.items)) throw new Error('Das Ergebnis ist unvollständig.');
-      su.items.forEach(it=>{ if(!it || !it.pos || !it.bez || gesehen[it.pos]) throw new Error('Das Ergebnis enthält eine doppelte oder leere Positionsnummer.');
-        gesehen[it.pos]=1; n++;
+      su.pos=nr(su.pos);
+      su.items.forEach(it=>{ if(!it || !it.pos || !it.bez) throw new Error('Das Ergebnis enthält eine leere Positionsnummer.');
+        const roh=String(it.pos); let pos=nr(roh).replace(/^[-.]+|[-.]+$/g,'');
+        if(!pos) throw new Error('Das Ergebnis enthält eine leere Positionsnummer.');
+        const basis=pos; let k=2; while(gesehen[pos]) pos=basis+'-'+(k++);
+        gesehen[pos]=1; n++; it.pos=pos;
         it.gew=AG_GEW.map(g=>g[0]).filter(c=>(it.gew||[]).indexOf(c)>=0);
-        if(!it.ag || typeof it.ag!=='object') it.ag={s:0,g:'Bitte mit dem Installationsplan vergleichen.',p:''}; }); }); });
+        if(!it.ag || typeof it.ag!=='object') it.ag={s:0,g:'Bitte mit dem Installationsplan vergleichen.',p:''};
+        if(pos!==roh){ it.ag.s=0; it.ag.g='Die Positionsnummer „'+roh.slice(0,40)+'“ wurde angepasst (Sonderzeichen oder doppelt) – bitte prüfen.'; } }); }); });
   d.anzahl=n;
   return d;
+}
+// Hat die Baustelle schon Positionen? Dann nichts überschreiben (und Claude gar nicht erst bezahlen).
+async function agLvFrei(pid){
+  const txt=await spTryDownloadTextStrict('LV_'+pid+'.json');
+  let server=[]; try{ server=txt?JSON.parse(txt):[]; }catch(e){ server=null; }
+  if(!Array.isArray(server) || server.length){ const e=new Error('Diese Baustelle hat inzwischen schon Positionen (ein Kollege war schneller). Es wurde nichts geändert.'); e.fertig=true; e.lv=server; throw e; }
 }
 
 // ── Ablauf mit Fortschrittsanzeige ───────────────────────────────────────────
@@ -13609,7 +13659,7 @@ function agLaufZeig(schritt, t0){
   if(!ov){ ov=document.createElement('div'); ov.id='agLauf'; ov.className='agdlg'; document.body.appendChild(ov); }
   ov.innerHTML='<div class="agdlg-b"><div class="agdlg-t">&#10024; Abgleich läuft …</div>'+
     AG_SCHRITTE.map((t,i)=>'<div class="agst '+(i<schritt?'ok':i===schritt?'lauf':'')+'"><span class="agst-i">'+(i<schritt?'&#10003;':i===schritt?'<span class="agspin"></span>':'')+'</span>'+t+'</div>').join('')+
-    '<div class="agdlg-s"><span id="agZeit"></span> · meist 1–3 Minuten.<br><b>Bitte das Fenster so lange offen lassen.</b><br>Die Baustelle ist schon angelegt. Geht etwas schief, geht nichts verloren – der Abgleich lässt sich neu starten.</div></div>';
+    '<div class="agdlg-s"><span id="agZeit"></span> · meist 2–5 Minuten.<br><b>Am besten das Fenster offen lassen.</b><br>Der Abgleich läuft auf dem Server weiter, auch wenn das Fenster zugeht. Dann in der Baustelle auf „✨ Abgleich mit Claude starten" tippen – das holt das fertige Ergebnis ab, ohne neu zu rechnen.</div></div>';
   const z=()=>{ const el=document.getElementById('agZeit'); if(el){ const s=Math.round((Date.now()-t0)/1000); el.textContent='Läuft seit '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); } };
   z(); clearInterval(AG_TICK); AG_TICK=setInterval(z,1000);
 }
@@ -13626,24 +13676,39 @@ async function agStart(pid, q){
   AG_LAUF=true; const t0=Date.now();
   try{
     agLaufZeig(0,t0);
-    if(!q) q=await agQuellenLaden(pid,p);
-    const plaene=[]; for(const pl of q.plaene) plaene.push({name:pl.name, b64:await agB64(pl.blob)});
-    agLaufZeig(1,t0);
-    const anfrage={projekt:{nummer:p.nummer||'', ort:p.ort||'', objekt:p.objekt||''}, stueckliste:{name:q.name, zeilen:q.zeilen}, plaene};
-    setTimeout(()=>{ if(AG_LAUF && document.getElementById('agLauf')) agLaufZeig(2,t0); }, 4000);
-    const erg=await agRuf(anfrage);
+    await agLvFrei(pid);
+    let erg=null;
+    // Läuft für diese Baustelle schon ein Auftrag (Fenster war zu, Kollege hat gestartet)? Dann dessen Ergebnis abholen.
+    const alt=p.abgleich && p.abgleich.auftrag;
+    if(alt && alt.id && Date.now()-Date.parse(alt.ts) < AG_MAX_MIN*60000){
+      agLaufZeig(2,t0);
+      try{ erg=await agAbholen(alt.id, Date.parse(alt.ts)); }
+      catch(e){ if(!e.neu) throw e; }
+    }
+    if(!erg){
+      if(!q) q=await agQuellenLaden(pid,p);
+      const plaene=[]; for(const pl of q.plaene) plaene.push({name:pl.name, b64:await agB64(pl.blob)});
+      agLaufZeig(1,t0);
+      const anfrage={projekt:{nummer:p.nummer||'', ort:p.ort||'', objekt:p.objekt||''}, stueckliste:{name:q.name, zeilen:q.zeilen}, plaene};
+      const id=agId(), r=await agFrag('POST', id, JSON.stringify(anfrage));
+      if(r.status!==202) throw new Error((r.d&&r.d.fehler)||('Der Server meldet einen Fehler ('+r.status+').'));
+      const ab=new Date().toISOString();
+      p.abgleich=Object.assign({}, p.abgleich, {auftrag:{id, ts:ab}}); p.stammEdit=ab;
+      try{ await saveProjects(); }catch(e){ console.warn('Abgleich-Auftrag merken:',e); }
+      agLaufZeig(2,t0);
+      erg=await agAbholen(id, Date.now());
+    }
+    erg=agErgPruef(erg);
     agLaufZeig(3,t0);
     // Frisch prüfen: hat inzwischen jemand anderes Positionen angelegt, nichts überschreiben
-    const txt=await spTryDownloadTextStrict('LV_'+pid+'.json');
-    let server=[]; try{ server=txt?JSON.parse(txt):[]; }catch(e){ server=null; }
-    if(!Array.isArray(server) || server.length){ const e=new Error('Diese Baustelle hat inzwischen schon Positionen (ein Kollege war schneller). Es wurde nichts geändert.'); e.fertig=true; throw e; }
+    await agLvFrei(pid);
     await spUploadText('LV_'+pid+'.json', JSON.stringify(erg.lv));
     try{ await idbSet('lv', pid, erg.lv); }catch(e){}
     const jetzt=new Date().toISOString();
     const offen=erg.lv.reduce((a,s)=>a+s.subsections.reduce((b,su)=>b+su.items.filter(it=>it.ag.s===0).length,0),0);
     try{ await spUploadText(agDir(pid)+'ergebnis.json', JSON.stringify({weggelassen:erg.weggelassen||[], bereinigt:erg.bereinigt||[], hinweise:erg.hinweise||[],
       verbrauch:erg.verbrauch||null, mit_plan:!!erg.mit_plan, von:USER||'', ts:jetzt})); }catch(e){ console.warn('Abgleich-Ergebnis sichern:',e); }
-    p.abgleich=Object.assign({}, p.abgleich, {stand:offen?'offen':'fertig', offen, anzahl:erg.anzahl, von:USER||'', ts:jetzt});
+    p.abgleich=Object.assign({}, p.abgleich, {stand:offen?'offen':'fertig', offen, anzahl:erg.anzahl, von:USER||'', ts:jetzt, auftrag:null});
     p.stammEdit=jetzt; p.lastEdit=jetzt;
     try{ await saveProjects(); }catch(e){ console.warn('Abgleich-Stand speichern:',e); }
     if(PID===pid){ DATA.length=0; erg.lv.forEach(s=>DATA.push(s)); buildTabs(); buildPanels(); restoreUI(); applyF(); }
@@ -13660,7 +13725,17 @@ async function agStart(pid, q){
   }catch(e){
     console.warn('Abgleich:', e);
     // Hat die Baustelle inzwischen anderweitig Positionen, ist der Abgleich hinfällig – Marke „Abgleich offen" abräumen
-    if(e && e.fertig){ try{ p.abgleich=Object.assign({}, p.abgleich, {stand:'ohne'}); p.stammEdit=new Date().toISOString(); await saveProjects(); }catch(_){} }
+    // – aber nur, solange hier noch „wartet" steht, und passend zu dem, was wirklich in der Baustelle liegt
+    //   (stammt es aus dem Abgleich eines Kollegen, bleibt dessen „n Leistungen zu bestätigen" erhalten).
+    if(e && e.fertig){ try{
+      if((p.abgleich||{}).stand==='wartet'){
+        const its=[]; (Array.isArray(e.lv)?e.lv:[]).forEach(s=>((s&&s.subsections)||[]).forEach(su=>((su&&su.items)||[]).forEach(it=>its.push(it))));
+        const o=its.filter(it=>it&&it.ag&&it.ag.s===0).length;
+        p.abgleich=Object.assign({}, p.abgleich, its.some(it=>it&&it.ag)?{stand:o?'offen':'fertig', offen:o, anzahl:its.length, auftrag:null}:{stand:'ohne', auftrag:null});
+        p.stammEdit=new Date().toISOString(); await saveProjects();
+      } }catch(_){} }
+    // Fehlgeschlagener Auftrag: Nummer vergessen, damit „Erneut versuchen" einen neuen startet. Bei bloßem Verbindungsfehler behalten.
+    else if(!(e && e.netz) && p.abgleich && p.abgleich.auftrag){ try{ p.abgleich=Object.assign({}, p.abgleich, {auftrag:null}); p.stammEdit=new Date().toISOString(); await saveProjects(); }catch(_){} }
     agLaufEnde('<div class="agdlg-t" style="color:#ffb0b0">Abgleich nicht abgeschlossen</div>'+
       '<div class="agsum">'+escapeHtml((e&&e.message)||String(e))+'</div>'+
       '<div class="agdlg-s">'+(e&&e.fertig?'':'Die Baustelle ist angelegt, Stückliste und Plan sind gesichert. Der Abgleich lässt sich jederzeit in der Baustelle neu starten.')+'</div>'+
