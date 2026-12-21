@@ -2397,8 +2397,10 @@ function startData(){
 // APP_VERSION bei jedem Release zusammen mit sw.js hochzählen und oben einen
 // CHANGELOG-Eintrag ergänzen. Es werden nur Punkte gezeigt, die neuer sind als
 // die zuletzt vom Nutzer gesehene Version.
-const APP_VERSION = 192;
+const APP_VERSION = 193;
 const CHANGELOG = [
+  { v:193, titel:'Büro / Innendienst erweitert', punkte:[
+    'Carolin Wahl und Emilia Morano stehen jetzt bei den Zuständigen unter „Büro / Innendienst" zur Auswahl.' ]},
   { v:192, titel:'Mehrere Fotos ohne Warten', punkte:[
     'Nach der Auswahl mehrerer Fotos ist die App nicht mehr gesperrt: Die Fotos erscheinen sofort an der Position, du kannst gleich weiterarbeiten.',
     'Jedes Foto zeigt seinen Stand: „wartet" → „wird vorbereitet" → ↑ auf dem Handy gesichert → Kreis = wird hochgeladen → ✓ in SharePoint. Unten zeigt eine Leiste „3 von 8" mit Balken; grün = alles hochgeladen. Ohne Netz sagt sie, dass die Fotos sicher auf dem Handy liegen und später hochgeladen werden.',
@@ -7851,7 +7853,7 @@ const BTB_WETTER = ['Sonne','Regen','Frost','Wind','Schnee'];
 const BTB_BAULEITER = ['Alexander HOSE','Kai KUEHNE','Christopher RODEMER','Tomasz PANKOWSKI','Horst NAUMANN','Johannes WAHL'];
 // Innendienst (Schreibweise egal, Vergleich ist case-insensitiv; maßgeblich ist der
 // Name des MICROSOFT-Kontos, nicht der hier gepflegte).
-const INNENDIENST = ['Katharina Alt','Felicia Leyendecker','Diana Ziegler','Kerstin Michel','Raphael Kropp','Simone Kropp'];
+const INNENDIENST = ['Katharina Alt','Felicia Leyendecker','Diana Ziegler','Kerstin Michel','Raphael Kropp','Simone Kropp','Carolin Wahl','Emilia Morano'];
 // Den Ausführer/Benutzer dürfen nur Bauleitung + Innendienst wechseln – Monteure,
 // Elektriker und Sanitär nicht.
 // WICHTIG: geprüft wird das MICROSOFT-KONTO, NIEMALS `USER` – USER ist genau das,
