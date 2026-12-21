@@ -559,6 +559,57 @@ body.lvadm .bhdr .lvonly{display:inline-block !important;}
 .lvhint-s{font-size:12px;color:var(--accent2);line-height:1.5;max-width:460px;margin:0 auto 12px;}
 .lvhint-b{background:var(--braun);color:#fff;border:none;border-radius:20px;padding:9px 18px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin:4px;}
 .lvhint-m{font-size:12px;margin-top:10px;min-height:16px;}
+/* Abgleich mit Claude (v196) */
+.agdlg{position:fixed;inset:0;z-index:2300;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;}
+.agdlg-b{background:#2b2b2b;color:#fff;border-radius:14px;padding:22px;max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.5);}
+.agdlg-t{font-size:17px;font-weight:700;margin-bottom:14px;}
+.agdlg-s{font-size:12px;color:#a8a8a8;line-height:1.55;margin-top:14px;}
+.agdlg-k{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap;}
+.agsum{font-size:14px;line-height:1.7;}
+.agst{display:flex;align-items:center;gap:10px;font-size:14px;color:#8a8a8a;padding:5px 0;}
+.agst.ok{color:#8fbf8f;} .agst.lauf{color:#fff;font-weight:700;}
+.agst-i{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 18px;}
+.agspin{width:14px;height:14px;border:2px solid #6a5433;border-top-color:#d7c1ae;border-radius:50%;animation:agdreh .9s linear infinite;}
+@keyframes agdreh{to{transform:rotate(360deg);}}
+.agb{background:transparent;color:inherit;border:1px solid var(--line);border-radius:18px;padding:8px 15px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}
+.agdlg .agb{border-color:#6a5433;color:#ddd;}
+.agb-p,.agdlg .agb-p{background:#b8860b;border-color:#b8860b;color:#fff;}
+.agban{margin:10px 14px 0;padding:11px 14px;border:1px solid #b8860b;border-radius:10px;background:rgba(184,134,11,.12);color:var(--text);font-size:13px;line-height:1.45;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.agban span{flex:1;min-width:200px;}
+.agban-ok{border-color:var(--line);background:var(--surface2);color:var(--accent2);font-size:12px;padding:8px 14px;}
+.agpr{position:fixed;inset:0;z-index:2050;background:var(--page);color:var(--text);display:flex;flex-direction:column;}
+.agpr-h{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface);}
+.agpr-t{flex:1;font-size:16px;font-weight:700;min-width:0;}
+.agpr-u{display:block;font-size:11.5px;font-weight:400;color:var(--accent2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.agpr-x{background:none;border:none;color:var(--text);font-size:20px;cursor:pointer;padding:4px 8px;}
+.agpr-pl{display:none;}
+.agpr-m{flex:1;display:flex;min-height:0;}
+.agpr-l{flex:1;min-width:0;overflow-y:auto;padding:10px 12px 20px;-webkit-overflow-scrolling:touch;}
+.agpr-r{flex:1.15;min-width:0;display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--surface2);}
+.agpr-f{display:flex;gap:10px;justify-content:flex-end;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface);}
+.agfil{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+.agchip{display:inline-block;border:1px solid var(--line);border-radius:14px;padding:5px 11px;font-size:12.5px;cursor:pointer;user-select:none;-webkit-user-select:none;background:var(--surface);}
+.agchip.an{background:#b8860b;border-color:#b8860b;color:#fff;font-weight:700;}
+.agrow{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;}
+.agrow.offen{border-color:#b8860b;}
+.agrow-p{font-size:11.5px;color:var(--accent2);}
+.agrow-b{font-size:14px;font-weight:700;margin:1px 0;}
+.agrow-s{font-size:12px;color:var(--accent2);}
+.agrow-g{font-size:12.5px;color:#a86a00;background:rgba(184,134,11,.13);border-radius:6px;padding:5px 8px;margin:6px 0 2px;}
+@media (prefers-color-scheme: dark){ .agrow-g{color:#e6c07a;} }
+.agrow-c{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:8px;}
+.agrow-ok{margin-left:auto;}
+.agleer{font-size:13px;color:var(--accent2);text-align:center;padding:22px 14px;line-height:1.5;}
+.agplbar{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--line);font-size:12.5px;flex-wrap:wrap;min-height:20px;}
+.agplbar .agb{padding:3px 12px;font-size:16px;line-height:1.3;} .agplbar select{max-width:50%;font-family:inherit;font-size:12.5px;padding:5px;}
+.agplname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--accent2);}
+.agplbox{flex:1;overflow:auto;padding:6px;-webkit-overflow-scrolling:touch;}
+.agplbox canvas{display:block;background:#fff;}
+@media (max-width:899px){
+  .agpr-pl{display:inline-block;} .agpr-r{display:none;border-left:none;}
+  .agpr.plan .agpr-l{display:none;} .agpr.plan .agpr-r{display:flex;} .agpr.plan .agpr-pl{background:#b8860b;border-color:#b8860b;color:#fff;}
+}
+
 .dtcard{border:1px solid #2f6f8f;border-radius:10px;margin-top:4px;cursor:pointer;
   background:rgba(47,111,143,.07);-webkit-tap-highlight-color:transparent;}
 .dtcard:active{background:rgba(47,111,143,.16);}
@@ -2119,6 +2170,7 @@ function buildPanels(){
   allg.innerHTML='<button class="cntgl allg-tgl" id="ALLGCNT" onclick="tgAllg()" title="Restarbeiten für das ganze Projekt oder eine Etage/einen Bereich">&#128203; Allgemeine Restarbeiten <span class="cnbadge" id="ALLGBADGE"></span><span class="cnchev">&#9662;</span></button>'+
     '<div class="cnotes" id="ALLGBODY"></div>';
   main.appendChild(allg);
+  { const ab=document.createElement('div'); ab.id='AGBAN'; ab.innerHTML=agBannerHtml(); main.appendChild(ab); }   // v196
   // Baustelle ohne Positionen (angelegt ohne Stückliste, z. B. für ein Abnahme-
   // protokoll): Stückliste hier nachtragbar. Der Anlage-Assistent legt IMMER eine
   // NEUE Baustelle an – ohne diesen Weg entstünde sonst ein zweites Projekt.
@@ -2129,6 +2181,8 @@ function buildPanels(){
       '<div class="lvhint-s">Allgemeine Restarbeiten lassen sich oben trotzdem erfassen. '+
       'Für Positionen (Geräte, Status, Fotos je Gerät) die Stückliste nachtragen – '+
       'oder bei einem Kleinauftrag die Geräte direkt eingeben.</div>'+
+      // v196: Abgleich mit Claude steht noch aus (abgebrochen oder fehlgeschlagen) – jeder darf ihn neu starten
+      (((agProj(PID)||{}).abgleich||{}).stand==='wartet'?'<button class="lvhint-b" style="background:#b8860b" onclick="agStart(PID)">&#10024; Abgleich mit Claude starten</button>':'')+
       // v194: Kleinauftrag auch nachträglich (Baustelle als „Ohne Positionen" angelegt)
       '<button class="lvhint-b lvonly" style="background:#b8860b" onclick="kleinNachOpen()">&#128295; Geräte direkt eingeben</button>'+
       '<input id="lvNachInp" type="file" accept=".xlsx,.xlsm,.xls,.csv,.pdf" style="display:none" onchange="lvNachtragen(this.files[0])">'+
@@ -2404,8 +2458,13 @@ function startData(){
 // APP_VERSION bei jedem Release zusammen mit sw.js hochzählen und oben einen
 // CHANGELOG-Eintrag ergänzen. Es werden nur Punkte gezeigt, die neuer sind als
 // die zuletzt vom Nutzer gesehene Version.
-const APP_VERSION = 195;
+const APP_VERSION = 196;
 const CHANGELOG = [
+  { v:196, titel:'Neue Baustelle: Claude gleicht Stückliste und Plan ab', punkte:[
+    'Eine Baustelle kann jetzt <b>jeder</b> anlegen: Excel-Stückliste so, wie sie aus der Auftragsbearbeitung kommt, und den Installationsplan als PDF hochladen – Claude gliedert die Positionen und legt je Position fest, was zu tun ist (Montage, Sanitär, Elektro, Potentialausgleich, Nachunternehmer).',
+    'Wo Claude sich nicht sicher ist, steht in der Baustelle ein Hinweis. Bauleitung oder Innendienst bestätigen diese Leistungen in der neuen Prüfansicht – mit dem Plan daneben.',
+    'Der Abgleich dauert meist 1–3 Minuten; das Fenster so lange offen lassen. Schlägt er fehl, ist nichts verloren: In der Baustelle lässt er sich neu starten.',
+    'Hinweis: Der Abgleich wird erst freigeschaltet, wenn das Serverstück eingerichtet ist. Bis dahin steht im Assistenten „noch nicht eingerichtet".' ]},
   { v:195, titel:'Fotos und Kleinauftrag: Korrekturen', punkte:[
     'Wer die Baustelle wechselt, während noch Fotos gesichert werden, wartet jetzt kurz („Fotos werden noch gesichert …"). Vorher konnten die restlichen Fotos in der anderen Baustelle landen.',
     'Ein Foto, das man während des Hochladens selbst löscht, löst keine Warnung „Datei nicht übertragen" mehr aus. Die Leiste unten bleibt nicht mehr hängen und lässt sich wegtippen.',
@@ -12212,12 +12271,13 @@ async function loadProjectLV(pid){
 }
 async function createProject(name, lv, auftraggeber, meta){
   meta=meta||{};
-  const pid = slugify(name)+'-'+Date.now();
+  const pid = meta.pid || (slugify(name)+'-'+Date.now());
   await spUploadText('LV_'+pid+'.json', JSON.stringify(lv));
   const _now=new Date().toISOString();
   PROJECTS.push({pid, name, nummer:(meta.nummer||'').trim(), ort:(meta.ort||'').trim(), objekt:(meta.objekt||'').trim(),
     strasse:(meta.strasse||'').trim(), plz:(meta.plz||'').trim(), auftragsnr:(meta.auftragsnr||'').trim(),
     auftraggeber:(auftraggeber||'').trim(), created:_now, lastEdit:_now, stammEdit:_now, by:USER||''});
+  if(meta.abgleich) PROJECTS[PROJECTS.length-1].abgleich=meta.abgleich;   // v196: Abgleich mit Claude steht noch aus
   await saveProjects();
   return pid;
 }
@@ -12337,6 +12397,10 @@ function renderProjectPicker(){
           '<span style="display:block;font-size:11px;color:'+(p.auftraggeber?'#c0a780':'#e0a060')+';margin-top:2px">'+(p.auftraggeber?('👤 '+escapeHtml(p.auftraggeber)):'⚠ Auftraggeber fehlt')+'</span>'+
           (_l.filter(x=>x!=='Auftraggeber').length?('<span style="display:block;font-size:11px;color:#e0a060;margin-top:1px">⚠ Stammdaten fehlen: '+escapeHtml(_l.filter(x=>x!=='Auftraggeber').join(', '))+'</span>'):'')+
           (p.privat?'<span style="display:block;font-size:11px;color:#8fbf8f;margin-top:1px">🔒 Nur für dich sichtbar</span>':'')+
+          (function(){ const a=p.abgleich; if(!a || a.stand==='ohne') return '';   // v196: Stand des Abgleichs mit Claude
+            if(a.stand==='wartet') return '<span style="display:block;font-size:11px;color:#e0a060;margin-top:1px">✨ Abgleich offen</span>';
+            if(a.stand==='offen' && a.offen) return '<span style="display:block;font-size:11px;color:#e0a060;margin-top:1px">✨ '+a.offen+(a.offen===1?' Leistung':' Leistungen')+' zu bestätigen</span>';
+            return '<span style="display:block;font-size:11px;color:#8fbf8f;margin-top:1px">✓ mit Claude abgeglichen</span>'; })()+
           (p.phase==='kundendienst'&&pilotFreigegeben()?'<span style="display:block;font-size:11px;color:#9fb8d0;margin-top:1px">🛠 Kundendienst'+(p.kdSeit?(' seit '+kdDatDE(p.kdSeit)):'')+'</span>':'')+
           '<span style="display:block;font-size:11px;color:#a8a8a8;margin-top:1px">'+((p.lastEdit||p.created)?('Geändert: '+new Date(p.lastEdit||p.created).toLocaleDateString('de-DE')):'')+'</span></span>'+
           '<button onclick="editStammdaten(\''+p.pid+'\',event)" title="Stammdaten bearbeiten (Auftraggeber, Anschrift, Auftragsnummer)" style="background:none;border:none;color:'+(_l.length?'#e0a060':'#d7c1ae')+';font-size:15px;cursor:pointer;padding:6px 8px;line-height:1;-webkit-tap-highlight-color:transparent;">🏢</button>'+
@@ -12347,7 +12411,7 @@ function renderProjectPicker(){
       }).join('')+
       '<div id="projNone" style="display:none;color:#a8a8a8;font-size:13px;text-align:center;padding:14px;">Keine Baustelle gefunden.</div>'+
     '</div>'+
-    '<button onclick="openImportWizard()" style="margin-top:18px;background:#d7c1ae;color:#2b2b2b;border:none;border-radius:10px;padding:13px 26px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">➕ Neue Baustelle aus Stückliste</button>';
+    '<button onclick="openImportWizard()" style="margin-top:18px;background:#d7c1ae;color:#2b2b2b;border:none;border-radius:10px;padding:13px 26px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">➕ Neue Baustelle</button>';
 }
 // Live-Filter der Baustellenliste: alle Suchbegriffe müssen im Namen vorkommen (UND-Verknüpfung).
 function filterProjects(q){
@@ -13320,13 +13384,15 @@ function openImportWizard(){
     '<div style="font-size:11px;color:#a8a8a8;margin-bottom:14px">Empfohlen: Excel-Vorlage (saubere Spalten). PDF wird grob ausgelesen – bitte Vorschau prüfen.</div>'+
     '<div id="impPreview"></div></div>'+
     '<div id="impArtKlein" style="display:none"></div>'+
+    '<div id="impArtKi" style="display:none"></div>'+
     // Der Knopf ist von Anfang an sichtbar – ohne Datei entsteht eine Baustelle ohne
     // Positionen (Rückfrage in confirmCreateProject).
     '<div id="impActions" style="margin-top:16px">'+
       '<button onclick="confirmCreateProject()" style="background:#3a7a3a;color:#fff;border:none;border-radius:8px;padding:12px 24px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit">Baustelle anlegen</button>'+
     '</div></div>';
   PENDING_LV=null;
-  IMP_ART='lv'; KLEIN=[{bez:'',menge:'1',fab:'',typ:'',gew:null}]; KLEIN_ZIEL='impArtKlein';
+  IMP_ART=ABGLEICH_URL?'ki':'lv'; KLEIN=[{bez:'',menge:'1',fab:'',typ:'',gew:null}]; KLEIN_ZIEL='impArtKlein';
+  { const ki=document.getElementById('impArtKi'); if(ki) ki.innerHTML=agWizHtml(); }
   impArtRender();
 }
 // ── Kleinauftrag: Geräte direkt eingeben (ab v179) ───────────────────────
@@ -13340,13 +13406,16 @@ function impArtRender(){
   const w=document.getElementById('impArtWahl'); if(!w) return;
   const opt=(k,ic,t,d)=>'<div onclick="impArt(\''+k+'\')" style="border:1px solid '+(IMP_ART===k?'#b8860b;background:#3a3122':'#6a5433')+';border-radius:10px;padding:9px 12px;margin-bottom:7px;cursor:pointer;font-size:14px">'+ic+' '+t+
     '<span style="display:block;color:#a8a8a8;font-size:11.5px;margin-top:2px">'+d+'</span></div>';
-  w.innerHTML=opt('lv','&#128196;','Mit Stückliste','Excel/PDF einlesen – für Küchenprojekte')+
+  w.innerHTML=opt('ki','&#10024;','Stückliste + Installationsplan – Claude gleicht ab','Excel aus der Auftragsbearbeitung und Plan als PDF hochladen. Claude legt die Leistungen je Position fest.'+(ABGLEICH_URL?'':' (noch nicht eingerichtet)'))+
+    opt('lv','&#128196;','Stückliste in der App-Vorlage','Fertig aufbereitete Excel-Vorlage einlesen – ohne Abgleich')+
     opt('klein','&#128295;','Kleinauftrag – Geräte direkt eingeben','z. B. ein Kombidämpfer oder eine Spülmaschine. Keine Etagen/Anlagen nötig.')+
     opt('leer','&#8709;','Ohne Positionen','z. B. nur Mängel aus einem Abnahmeprotokoll erfassen – Stückliste später nachtragbar');
   const lv=document.getElementById('impArtLv'), kl=document.getElementById('impArtKlein'), act=document.getElementById('impActions');
   if(lv) lv.style.display=IMP_ART==='lv'?'':'none';
   if(kl){ kl.style.display=IMP_ART==='klein'?'':'none'; if(IMP_ART==='klein') kleinRender(); }
-  if(act) act.style.display=(IMP_ART==='lv' && !PENDING_LV)?'none':'block';
+  const ki=document.getElementById('impArtKi'); if(ki) ki.style.display=IMP_ART==='ki'?'':'none';
+  if(act){ act.style.display=((IMP_ART==='lv' && !PENDING_LV) || (IMP_ART==='ki' && !ABGLEICH_URL))?'none':'block';
+    const b=act.querySelector('button'); if(b) b.innerHTML=IMP_ART==='ki'?'&#10024; Anlegen und mit Claude abgleichen ›':'Baustelle anlegen'; }
 }
 function impArt(k){ IMP_ART=k; impArtRender(); }
 // Leistung nach Gerätetyp vorschlagen (änderbar)
@@ -13391,6 +13460,362 @@ function kleinLV(){
     bez:k.bez.trim(), fabrikat:String(k.fab||'').trim(), typ:String(k.typ||'').trim(), gew:(k.gew||kleinGewAuto(k.bez)).slice()}));
   return items.length ? [{pos:'1.', label:'Lieferung', bez:'Lieferung', subsections:[{pos:'1.0.', bez:'Geräte', items}]}] : [];
 }
+// ══ Neue Baustelle mit Claude-Abgleich (v196) ═══════════════════════════════
+// Wunsch (21.12.2026): Jeder soll eine Baustelle anlegen können, nicht nur wer die
+// Stückliste vorher von Hand aufbereitet. Die Excel-Liste geht so, wie sie aus der
+// Auftragsbearbeitung kommt, zusammen mit dem Installationsplan an ein kleines
+// Serverstück (Azure, im eigenen Mandanten); dort gleicht Claude beides ab und legt
+// je Position die Leistungen fest. Wo Claude unsicher ist, bestätigt Bauleitung oder
+// Innendienst in der Prüfansicht (Plan daneben).
+//
+// Der Claude-Schlüssel liegt NUR auf dem Server – diese App ist öffentlich einsehbar.
+// Hier steht nur die Adresse; die ist kein Geheimnis (der Server prüft die Anmeldung).
+//
+// Daten:  LV-Eintrag  it.ag = {s:1|0|2, g:'Grund', p:'laut Plan', von, am}
+//           s 1 = Claude sicher · 0 = bitte bestätigen · 2 = von Hand bestätigt
+//         Baustelle   p.abgleich = {stand:'wartet'|'offen'|'fertig', offen, anzahl, plaene:[{n,f}], liste, von, ts}
+//         Dateien     _abgleich/<pid>/stueckliste.json · plan-N.pdf · ergebnis.json
+//           (am pid, nicht am Namen – übersteht Umbenennen)
+let ABGLEICH_URL='';   // Adresse des Serverstücks; leer = noch nicht eingerichtet
+const AG_MAX_MB=20, AG_MAX_PLAENE=5, AG_MAX_ZEILEN=2500;
+const AG_GEW=[['M','Montage'],['S','Sanitär'],['E','Elektro'],['PA','Pot.-Ausgleich'],['NU','Nachunternehmer']];
+let AG_LAUF=false, AG_TICK=null, AG_P=null;
+function agDir(pid){ return '_abgleich/'+pid+'/'; }
+function agProj(pid){ return PROJECTS.find(x=>x.pid===pid)||null; }
+function agItems(){ const out=[]; DATA.forEach(s=>(s.subsections||[]).forEach(su=>(su.items||[]).forEach(it=>out.push(it)))); return out; }
+function agOffen(){ return agItems().filter(it=>it.ag && it.ag.s===0).length; }
+function agHat(){ return agItems().some(it=>it.ag); }
+function agMz(n,ein,mehr){ return n+' '+(n===1?ein:mehr); }
+
+// ── Assistent ────────────────────────────────────────────────────────────────
+function agWizHtml(){
+  if(!ABGLEICH_URL) return '<div style="background:#3a3122;border:1px solid #6a5433;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#e6d3b0;margin-bottom:12px">'+
+    'Der Abgleich mit Claude ist noch nicht eingerichtet (das Serverstück fehlt). Bis dahin bitte „Stückliste in der App-Vorlage" verwenden.</div>';
+  const lab='display:block;font-size:13px;color:#a8a8a8;margin-bottom:5px';
+  return '<label style="'+lab+'">Stückliste (Excel – so, wie sie aus der Auftragsbearbeitung kommt) <span style="color:#e0a060">*</span></label>'+
+    '<input id="agListe" type="file" accept=".xlsx,.xlsm,.xls,.csv" onchange="agWizInfo()" style="width:100%;color:#fff;font-size:13px;margin-bottom:10px">'+
+    '<label style="'+lab+'">Installationsplan (PDF, mehrere möglich)</label>'+
+    '<input id="agPlaene" type="file" accept=".pdf,application/pdf" multiple onchange="agWizInfo()" style="width:100%;color:#fff;font-size:13px;margin-bottom:8px">'+
+    '<div id="agWizInfo" style="font-size:12px;color:#a8a8a8;margin-bottom:6px"></div>'+
+    '<div style="font-size:11.5px;color:#a8a8a8;line-height:1.5;margin-bottom:12px">Claude liest beide Dateien, gliedert die Positionen in Reiter und Anlagen und legt je Position fest, was zu tun ist (Montage, Sanitär, Elektro, Potentialausgleich, Nachunternehmer). '+
+    'Dauert meist 1–3 Minuten. Wo Claude nicht sicher ist, bestätigt Bauleitung oder Innendienst danach. Ohne Plan schlägt Claude die Leistungen nach Gerätetyp vor. Preisspalten werden nicht mitgeschickt.</div>';
+}
+function agWizDateien(){
+  const l=document.getElementById('agListe'), p=document.getElementById('agPlaene');
+  return { liste:(l&&l.files&&l.files[0])||null, plaene:(p&&p.files)?Array.from(p.files):[] };
+}
+function agWizPruef(d){
+  if(d.plaene.length>AG_MAX_PLAENE) return 'Höchstens '+AG_MAX_PLAENE+' Pläne je Abgleich.';
+  const mb=d.plaene.reduce((a,f)=>a+f.size,0)/1048576;
+  if(mb>AG_MAX_MB) return 'Die Pläne sind zusammen '+mb.toFixed(1).replace('.',',')+' MB groß – höchstens '+AG_MAX_MB+' MB. Bitte die PDF verkleinern (z. B. Vorschau → Exportieren → „Dateigröße verringern").';
+  if(d.plaene.some(f=>!/\.pdf$/i.test(f.name))) return 'Pläne bitte als PDF.';
+  return '';
+}
+function agWizInfo(){
+  const el=document.getElementById('agWizInfo'); if(!el) return;
+  const d=agWizDateien(), f=agWizPruef(d);
+  if(f){ el.style.color='#ffb0b0'; el.textContent='⚠ '+f; return; }
+  el.style.color='#a8a8a8';
+  el.textContent=(d.liste?'Stückliste: '+d.liste.name:'')+(d.plaene.length?(d.liste?' · ':'')+agMz(d.plaene.length,'Plan','Pläne')+' ('+(d.plaene.reduce((a,x)=>a+x.size,0)/1048576).toFixed(1).replace('.',',')+' MB)':'');
+}
+// Excel -> Zeilen. Preisspalten bleiben auf dem Gerät: Claude braucht sie nicht.
+const AG_PREIS=/^(e\.?\s?p\.?|g\.?\s?p\.?|einzelpreis.*|gesamtpreis.*|einheitspreis.*|preis.*|.*preis|betrag.*|summe.*|rabatt.*|netto.*|brutto.*|.*€.*|.*\beur\b.*|ek|vk|marge.*|aufschlag.*|kalk.*)$/i;
+async function agExcelZeilen(file){
+  if(typeof XLSX==='undefined') throw new Error('Excel-Bibliothek nicht geladen (Netz?)');
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+  let best=[];
+  wb.SheetNames.forEach(n=>{
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:'',blankrows:false})
+      .map(r=>r.map(c=>{ const s=String(c==null?'':c).replace(/\s+/g,' ').trim(); return s.length>500?s.slice(0,500)+' …':s; }))
+      .filter(r=>r.some(c=>c));
+    if(rows.length>best.length) best=rows;
+  });
+  // Nur die Kopfzeile entscheidet (die erste Zeile mit „Pos"/„Bezeichnung"/„Menge") – sonst
+  // flöge wegen einer Zeile „Summe" die ganze Bezeichnungs-Spalte heraus. Ohne Kopfzeile bleibt alles.
+  const weg={}, kopf=best.slice(0,40).find(r=>r.filter(c=>c).length>=3 && r.some(c=>/^(pos|bezeichnung|menge|artikel|beschreibung)/i.test(c)));
+  (kopf||[]).forEach((c,i)=>{ if(c && c.length<30 && AG_PREIS.test(c)) weg[i]=1; });
+  const nWeg=Object.keys(weg).length;
+  if(nWeg) best=best.map(r=>r.filter((c,i)=>!weg[i])).filter(r=>r.some(c=>c));
+  return {zeilen:best, ohnePreis:nWeg};
+}
+// Prüft die Auswahl im Assistenten; null = abbrechen (Meldung ist schon gezeigt)
+async function agWizLesen(){
+  if(!ABGLEICH_URL){ alert('Der Abgleich mit Claude ist noch nicht eingerichtet.'); return null; }
+  if(!navigator.onLine){ alert('Dafür muss die App online sein.'); return null; }
+  const d=agWizDateien();
+  if(!d.liste){ alert('Bitte die Stückliste (Excel) auswählen.'); return null; }
+  const f=agWizPruef(d); if(f){ alert(f); return null; }
+  let x;
+  try{ x=await agExcelZeilen(d.liste); }
+  catch(e){ alert('Die Stückliste konnte nicht gelesen werden ('+((e&&e.message)||e)+').\n\nBitte als Excel-Datei (.xlsx) speichern und noch einmal versuchen.'); return null; }
+  if(x.zeilen.length<2){ alert('In der Stückliste stehen keine Zeilen.'); return null; }
+  if(x.zeilen.length>AG_MAX_ZEILEN){ alert('Die Stückliste hat '+x.zeilen.length+' Zeilen – höchstens '+AG_MAX_ZEILEN+'.\n\nBitte in zwei Teilen anlegen oder überflüssige Blätter entfernen.'); return null; }
+  if(!d.plaene.length && !confirm('Es ist kein Installationsplan ausgewählt.\n\nOhne Plan schlägt Claude die Leistungen nur nach dem Gerätetyp vor – das ist ungenauer.\n\nTrotzdem ohne Plan anlegen?')) return null;
+  return {name:d.liste.name, zeilen:x.zeilen, plaene:d.plaene.map(p=>({name:p.name, blob:p}))};
+}
+// Quellen in SharePoint sichern: für einen zweiten Versuch und für den Plan in der Prüfansicht
+async function agQuellenSichern(pid, q){
+  await spUploadText(agDir(pid)+'stueckliste.json', JSON.stringify({name:q.name, zeilen:q.zeilen}));
+  const out=[];
+  for(let i=0;i<q.plaene.length;i++){
+    const f='plan-'+(i+1)+'.pdf';
+    await spUpload(agDir(pid)+f, q.plaene[i].blob, 'application/pdf');
+    out.push({n:q.plaene[i].name, f});
+  }
+  return out;
+}
+async function agQuellenLaden(pid, p){
+  const txt=await spTryDownloadTextStrict(agDir(pid)+'stueckliste.json');
+  if(!txt) throw new Error('Die gesicherte Stückliste dieser Baustelle fehlt.');
+  const l=JSON.parse(txt), plaene=[];
+  for(const pl of ((p.abgleich&&p.abgleich.plaene)||[])) plaene.push({name:pl.n, blob:await spDownloadBlob(agDir(pid)+pl.f)});
+  return {name:l.name, zeilen:l.zeilen, plaene};
+}
+function agB64(blob){
+  return new Promise((ok,nein)=>{ const r=new FileReader();
+    r.onload=()=>{ const s=String(r.result||''); ok(s.slice(s.indexOf(',')+1)); };
+    r.onerror=()=>nein(new Error('Datei nicht lesbar')); r.readAsDataURL(blob); });
+}
+async function agRuf(body){
+  const token=await getToken();
+  const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+  const tm=ctl?setTimeout(()=>ctl.abort(), 245000):null;
+  let res;
+  try{ res=await fetch(ABGLEICH_URL, Object.assign({method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body:JSON.stringify(body)}, ctl?{signal:ctl.signal}:{})); }
+  catch(e){ throw new Error('Der Server für den Abgleich ist nicht erreichbar – oder der Abgleich hat zu lange gedauert (Grenze: etwa 4 Minuten).'); }
+  finally{ if(tm) clearTimeout(tm); }
+  let d=null; try{ d=await res.json(); }catch(e){}
+  if(!res.ok || !d || d.fehler) throw new Error((d&&d.fehler)||('Der Server meldet einen Fehler ('+res.status+').'));
+  // Nichts ungeprüft übernehmen: an der Positionsnummer hängen später alle Stände.
+  const gesehen={}; let n=0;
+  if(!Array.isArray(d.lv) || !d.lv.length) throw new Error('Das Ergebnis enthält keine Positionen.');
+  d.lv.forEach(s=>{ if(!s || !s.pos || !Array.isArray(s.subsections)) throw new Error('Das Ergebnis ist unvollständig.');
+    s.subsections.forEach(su=>{ if(!su || !su.pos || !Array.isArray(su.items)) throw new Error('Das Ergebnis ist unvollständig.');
+      su.items.forEach(it=>{ if(!it || !it.pos || !it.bez || gesehen[it.pos]) throw new Error('Das Ergebnis enthält eine doppelte oder leere Positionsnummer.');
+        gesehen[it.pos]=1; n++;
+        it.gew=AG_GEW.map(g=>g[0]).filter(c=>(it.gew||[]).indexOf(c)>=0);
+        if(!it.ag || typeof it.ag!=='object') it.ag={s:0,g:'Bitte mit dem Installationsplan vergleichen.',p:''}; }); }); });
+  d.anzahl=n;
+  return d;
+}
+
+// ── Ablauf mit Fortschrittsanzeige ───────────────────────────────────────────
+const AG_SCHRITTE=['Stückliste und Plan bereitlegen','An Claude übergeben','Claude vergleicht Plan und Stückliste','Ergebnis in die Baustelle übernehmen'];
+function agLaufZeig(schritt, t0){
+  let ov=document.getElementById('agLauf');
+  if(!ov){ ov=document.createElement('div'); ov.id='agLauf'; ov.className='agdlg'; document.body.appendChild(ov); }
+  ov.innerHTML='<div class="agdlg-b"><div class="agdlg-t">&#10024; Abgleich läuft …</div>'+
+    AG_SCHRITTE.map((t,i)=>'<div class="agst '+(i<schritt?'ok':i===schritt?'lauf':'')+'"><span class="agst-i">'+(i<schritt?'&#10003;':i===schritt?'<span class="agspin"></span>':'')+'</span>'+t+'</div>').join('')+
+    '<div class="agdlg-s"><span id="agZeit"></span> · meist 1–3 Minuten.<br><b>Bitte das Fenster so lange offen lassen.</b><br>Die Baustelle ist schon angelegt. Geht etwas schief, geht nichts verloren – der Abgleich lässt sich neu starten.</div></div>';
+  const z=()=>{ const el=document.getElementById('agZeit'); if(el){ const s=Math.round((Date.now()-t0)/1000); el.textContent='Läuft seit '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); } };
+  z(); clearInterval(AG_TICK); AG_TICK=setInterval(z,1000);
+}
+function agLaufZu(){ clearInterval(AG_TICK); const ov=document.getElementById('agLauf'); if(ov) ov.remove(); }
+function agLaufEnde(html){
+  clearInterval(AG_TICK);
+  const ov=document.getElementById('agLauf'); if(ov) ov.innerHTML='<div class="agdlg-b">'+html+'</div>';
+}
+async function agStart(pid, q){
+  if(AG_LAUF) return;
+  if(!ABGLEICH_URL){ alert('Der Abgleich mit Claude ist noch nicht eingerichtet.'); return; }
+  if(!navigator.onLine){ alert('Dafür muss die App online sein.'); return; }
+  const p=agProj(pid); if(!p) return;
+  AG_LAUF=true; const t0=Date.now();
+  try{
+    agLaufZeig(0,t0);
+    if(!q) q=await agQuellenLaden(pid,p);
+    const plaene=[]; for(const pl of q.plaene) plaene.push({name:pl.name, b64:await agB64(pl.blob)});
+    agLaufZeig(1,t0);
+    const anfrage={projekt:{nummer:p.nummer||'', ort:p.ort||'', objekt:p.objekt||''}, stueckliste:{name:q.name, zeilen:q.zeilen}, plaene};
+    setTimeout(()=>{ if(AG_LAUF && document.getElementById('agLauf')) agLaufZeig(2,t0); }, 4000);
+    const erg=await agRuf(anfrage);
+    agLaufZeig(3,t0);
+    // Frisch prüfen: hat inzwischen jemand anderes Positionen angelegt, nichts überschreiben
+    const txt=await spTryDownloadTextStrict('LV_'+pid+'.json');
+    let server=[]; try{ server=txt?JSON.parse(txt):[]; }catch(e){ server=null; }
+    if(!Array.isArray(server) || server.length){ const e=new Error('Diese Baustelle hat inzwischen schon Positionen (ein Kollege war schneller). Es wurde nichts geändert.'); e.fertig=true; throw e; }
+    await spUploadText('LV_'+pid+'.json', JSON.stringify(erg.lv));
+    try{ await idbSet('lv', pid, erg.lv); }catch(e){}
+    const jetzt=new Date().toISOString();
+    const offen=erg.lv.reduce((a,s)=>a+s.subsections.reduce((b,su)=>b+su.items.filter(it=>it.ag.s===0).length,0),0);
+    try{ await spUploadText(agDir(pid)+'ergebnis.json', JSON.stringify({weggelassen:erg.weggelassen||[], bereinigt:erg.bereinigt||[], hinweise:erg.hinweise||[],
+      verbrauch:erg.verbrauch||null, mit_plan:!!erg.mit_plan, von:USER||'', ts:jetzt})); }catch(e){ console.warn('Abgleich-Ergebnis sichern:',e); }
+    p.abgleich=Object.assign({}, p.abgleich, {stand:offen?'offen':'fertig', offen, anzahl:erg.anzahl, von:USER||'', ts:jetzt});
+    p.stammEdit=jetzt; p.lastEdit=jetzt;
+    try{ await saveProjects(); }catch(e){ console.warn('Abgleich-Stand speichern:',e); }
+    if(PID===pid){ DATA.length=0; erg.lv.forEach(s=>DATA.push(s)); buildTabs(); buildPanels(); restoreUI(); applyF(); }
+    const nWeg=(erg.weggelassen||[]).length, nHin=(erg.hinweise||[]).length+(erg.bereinigt||[]).length;
+    const darf=darfLVAendern();
+    agLaufEnde('<div class="agdlg-t">&#10003; Abgleich fertig</div>'+
+      '<div class="agsum"><b>'+agMz(erg.anzahl,'Position','Positionen')+'</b> übernommen'+
+      (offen?'<br><b style="color:#e0a060">'+agMz(offen,'Leistung','Leistungen')+'</b> zu bestätigen':'<br>Claude war sich bei allen Leistungen sicher')+
+      (nWeg?'<br>'+agMz(nWeg,'Zeile','Zeilen')+' nicht übernommen (z. B. Kältematerial, Bedarfspositionen)':'')+
+      (nHin?'<br>'+agMz(nHin,'Hinweis','Hinweise'):'')+'</div>'+
+      (offen&&!darf?'<div class="agdlg-s">Die offenen Leistungen bestätigt Bauleitung oder Innendienst. Bis dahin steht in der Baustelle ein Hinweis.</div>':'')+
+      '<div class="agdlg-k">'+(darf?'<button class="agb" onclick="agLaufZu()">Später</button><button class="agb agb-p" onclick="agLaufZu();agPruefOpen()">'+(offen?'Jetzt bestätigen':'Ergebnis ansehen')+' ›</button>'
+        :'<button class="agb agb-p" onclick="agLaufZu()">Zur Baustelle</button>')+'</div>');
+  }catch(e){
+    console.warn('Abgleich:', e);
+    // Hat die Baustelle inzwischen anderweitig Positionen, ist der Abgleich hinfällig – Marke „Abgleich offen" abräumen
+    if(e && e.fertig){ try{ p.abgleich=Object.assign({}, p.abgleich, {stand:'ohne'}); p.stammEdit=new Date().toISOString(); await saveProjects(); }catch(_){} }
+    agLaufEnde('<div class="agdlg-t" style="color:#ffb0b0">Abgleich nicht abgeschlossen</div>'+
+      '<div class="agsum">'+escapeHtml((e&&e.message)||String(e))+'</div>'+
+      '<div class="agdlg-s">'+(e&&e.fertig?'':'Die Baustelle ist angelegt, Stückliste und Plan sind gesichert. Der Abgleich lässt sich jederzeit in der Baustelle neu starten.')+'</div>'+
+      '<div class="agdlg-k"><button class="agb" onclick="agLaufZu()'+(e&&e.fertig?';selectProject(\''+pid+'\')':'')+'">'+(e&&e.fertig?'Baustelle neu laden':'Später')+'</button>'+
+      (e&&e.fertig?'':'<button class="agb agb-p" onclick="agLaufZu();agStart(\''+pid+'\')">Erneut versuchen</button>')+'</div>');
+  }finally{ AG_LAUF=false; }
+}
+
+// ── Hinweis in der Baustelle ─────────────────────────────────────────────────
+function agBannerHtml(){
+  const n=agOffen(), darf=darfLVAendern();
+  if(n) return '<div class="agban"><span>&#9888; <b>'+agMz(n,'Leistung ist','Leistungen sind')+' noch nicht bestätigt.</b> Claude war sich beim Abgleich mit dem Installationsplan nicht sicher'+
+    (darf?'.':' – Bauleitung oder Innendienst prüft das noch.')+'</span>'+(darf?'<button class="agb agb-p" onclick="agPruefOpen()">Jetzt bestätigen</button>':'')+'</div>';
+  if(darf && agHat()) return '<div class="agban agban-ok"><span>&#10024; Mit Claude abgeglichen – alle Leistungen bestätigt.</span><button class="agb" onclick="agPruefOpen()">Ergebnis ansehen</button></div>';
+  return '';
+}
+function agBannerNeu(){ const el=document.getElementById('AGBAN'); if(el) el.innerHTML=agBannerHtml(); }
+
+// ── Prüfansicht: Liste links, Plan rechts ────────────────────────────────────
+async function agPruefOpen(){
+  if(!darfLVAendern()) return lvGesperrt();
+  const p=agProj(PID)||{};
+  AG_P={pid:PID, filter:agOffen()?'offen':'alle', erg:null, sel:{}, items:agItems(), planAn:false,
+        plaene:((p.abgleich&&p.abgleich.plaene)||[]), pi:0, seite:1, zoom:1, rot:0, docs:{}, lauf:0};
+  let ov=document.getElementById('agPr');
+  if(!ov){ ov=document.createElement('div'); ov.id='agPr'; ov.className='agpr'; document.body.appendChild(ov); }
+  ov.innerHTML='<div class="agpr-h"><span class="agpr-t">&#10024; Abgleich prüfen<span class="agpr-u">'+escapeHtml(p.name||'')+'</span></span>'+
+      '<button class="agb agpr-pl" onclick="agPlanUm()">&#128506; Plan</button><button class="agpr-x" onclick="agPruefZu()" title="Schließen">&#10005;</button></div>'+
+    '<div class="agpr-m"><div class="agpr-l"><div id="agFil" class="agfil"></div><div id="agLst"></div></div>'+
+      '<div class="agpr-r"><div id="agPlBar" class="agplbar"></div><div id="agPlBox" class="agplbox"></div></div></div>'+
+    '<div class="agpr-f"><button class="agb" onclick="agPruefZu()">Später weitermachen</button><button class="agb agb-p" onclick="agAbschluss()">&#10003; Abgleich abschließen</button></div>';
+  agPruefListe(); agPlanZeig();
+  try{ const txt=await spTryDownloadTextStrict(agDir(PID)+'ergebnis.json'); if(txt && AG_P){ AG_P.erg=JSON.parse(txt); agPruefListe(); } }catch(e){}
+}
+function agPlanUm(){ if(!AG_P) return; AG_P.planAn=!AG_P.planAn; const ov=document.getElementById('agPr'); if(ov) ov.classList.toggle('plan', AG_P.planAn); if(AG_P.planAn) agPlanZeig(); }
+function agFilter(f){ if(!AG_P) return; AG_P.filter=f; agPruefListe(); }
+function agGewVon(i){ return AG_P.sel[i] || (AG_P.items[i].gew||[]).slice(); }
+function agZeile(i){
+  const it=AG_P.items[i], ag=it.ag||{s:1,g:'',p:''}, gew=agGewVon(i), geaendert=!!AG_P.sel[i] && JSON.stringify(AG_P.sel[i])!==JSON.stringify(it.gew||[]);
+  return '<div class="agrow'+(ag.s===0?' offen':'')+'" id="agr_'+i+'">'+
+    '<div class="agrow-p">'+escapeHtml(it.pos)+' · '+escapeHtml((it.menge||'')+' '+(it.einh||''))+'</div>'+
+    '<div class="agrow-b">'+escapeHtml(it.bez)+'</div>'+
+    ((it.fabrikat||it.typ)?'<div class="agrow-s">'+escapeHtml([it.fabrikat,it.typ].filter(Boolean).join(' · '))+'</div>':'')+
+    (ag.s===0&&ag.g?'<div class="agrow-g">&#9888; '+escapeHtml(ag.g)+'</div>':'')+
+    (ag.p?'<div class="agrow-s">Laut Plan: '+escapeHtml(ag.p)+'</div>':'')+
+    (ag.s===2?'<div class="agrow-s">&#10003; bestätigt'+(ag.von?' von '+escapeHtml(ag.von):'')+'</div>':'')+
+    '<div class="agrow-c">'+AG_GEW.map(([c,l])=>'<span class="agchip'+(gew.indexOf(c)>=0?' an':'')+'" onclick="agChip('+i+',\''+c+'\')">'+l+'</span>').join('')+
+    ((ag.s===0||geaendert)?'<button class="agb agb-p agrow-ok" onclick="agOk('+i+')">&#10003; '+(geaendert?'so speichern':'stimmt')+'</button>':'')+'</div></div>';
+}
+function agPruefListe(){
+  if(!AG_P) return;
+  const fil=document.getElementById('agFil'), lst=document.getElementById('agLst'); if(!fil||!lst) return;
+  const erg=AG_P.erg||{}, weg=erg.weggelassen||[], hin=(erg.hinweise||[]).concat((erg.bereinigt||[]).map(x=>'Bereinigt: '+x));
+  const offen=AG_P.items.filter(it=>it.ag&&it.ag.s===0).length;
+  const chip=(k,t,n)=>'<span class="agchip'+(AG_P.filter===k?' an':'')+'" onclick="agFilter(\''+k+'\')">'+t+' <b>'+n+'</b></span>';
+  fil.innerHTML=chip('offen','Zu bestätigen',offen)+chip('alle','Alle',AG_P.items.length)+chip('weg','Nicht übernommen',weg.length)+chip('hin','Hinweise',hin.length);
+  let h='';
+  if(AG_P.filter==='weg') h=weg.length?weg.map(w=>'<div class="agrow"><div class="agrow-p">'+escapeHtml(w.pos||'')+'</div><div class="agrow-b">'+escapeHtml(w.bez||'')+'</div><div class="agrow-s">'+escapeHtml(w.grund||'')+'</div></div>').join('')
+      +'<div class="agleer">Fehlt hier etwas, das doch gebraucht wird? In der Baustelle über „＋ Position ergänzen" nachtragen.</div>'
+    :'<div class="agleer">'+(AG_P.erg?'Claude hat keine Zeile weggelassen.':'Wird geladen … (nur mit Netz)')+'</div>';
+  else if(AG_P.filter==='hin') h=hin.length?hin.map(x=>'<div class="agrow"><div class="agrow-b" style="font-weight:400">'+escapeHtml(x)+'</div></div>').join('')
+    :'<div class="agleer">'+(AG_P.erg?'Keine Hinweise.':'Wird geladen … (nur mit Netz)')+'</div>';
+  else { const idx=AG_P.items.map((it,i)=>i).filter(i=>AG_P.filter==='alle' || (AG_P.items[i].ag&&AG_P.items[i].ag.s===0));
+    h=idx.length?idx.map(agZeile).join(''):'<div class="agleer">&#10003; Alles bestätigt. Mit „Abgleich abschließen" ist die Baustelle fertig angelegt.</div>'; }
+  lst.innerHTML=h;
+}
+function agChip(i,c){
+  if(!AG_P) return;
+  const g=agGewVon(i), j=g.indexOf(c); if(j>=0) g.splice(j,1); else g.push(c);
+  AG_P.sel[i]=AG_GEW.map(x=>x[0]).filter(x=>g.indexOf(x)>=0);
+  const el=document.getElementById('agr_'+i); if(el) el.outerHTML=agZeile(i);
+}
+// Eine Position bestätigen. Geändertes Gewerk läuft denselben Weg wie „Gewerk korrigieren"
+// (Übersteuerung je Position + Feld in der Stückliste), damit alle Geräte es bekommen.
+function agBestaetigen(i, gew){
+  const it=AG_P.items[i], pos=it.pos, alt=it.ag||{};
+  const ag={s:2, g:alt.g||'', p:alt.p||'', von:USER||'', am:new Date().toISOString()};
+  const neu=JSON.stringify(gew)!==JSON.stringify(it.gew||[]);
+  it.ag=ag;
+  if(neu){ const s=gs(pos); s.ovr=Object.assign({}, s.ovr||{}, {gew:gew.slice()}); ovrAnwenden(pos,true); gewUI(pos,it); savePos(pos); }
+  delete AG_P.sel[i];
+  return lvFeldNachtragen(pos, neu?{gew:gew.slice(), ag}:{ag});
+}
+function agOk(i){
+  if(!AG_P) return;
+  const gew=agGewVon(i);
+  if(!gew.length){ alert('Bitte mindestens eine Leistung auswählen.'); return; }
+  agBestaetigen(i, gew);
+  agPruefListe(); agBannerNeu();
+}
+async function agStandSpeichern(fertig){
+  const p=agProj(AG_P.pid); if(!p) return;
+  const offen=AG_P.items.filter(it=>it.ag&&it.ag.s===0).length, stand=(fertig||!offen)?'fertig':'offen';
+  const a=p.abgleich||{};
+  if(a.stand===stand && a.offen===offen) return;
+  const jetzt=new Date().toISOString();
+  p.abgleich=Object.assign({}, a, {stand, offen}); p.stammEdit=jetzt;
+  try{ await saveProjects(); }catch(e){ console.warn('Abgleich-Stand speichern:',e); }
+}
+function agPruefZu(){
+  if(AG_P){ agStandSpeichern(false); AG_P.lauf++; }
+  const ov=document.getElementById('agPr'); if(ov) ov.remove();
+  AG_P=null; agBannerNeu();
+}
+async function agAbschluss(){
+  if(!AG_P) return;
+  const offen=AG_P.items.map((it,i)=>i).filter(i=>AG_P.items[i].ag&&AG_P.items[i].ag.s===0);
+  if(offen.length && !confirm(agMz(offen.length,'Leistung ist','Leistungen sind')+' noch nicht bestätigt.\n\nAlle so übernehmen, wie Claude sie vorgeschlagen hat?')) return;
+  for(const i of offen){ const g=agGewVon(i); await agBestaetigen(i, g.length?g:(AG_P.items[i].gew||['M'])); }
+  await agStandSpeichern(true);
+  const ov=document.getElementById('agPr'); if(ov) ov.remove();
+  AG_P=null; agBannerNeu();
+  showToast('✓ Abgleich abgeschlossen');
+}
+// Plan: PDF-Seite auf eine Zeichenfläche, mit Blättern, Zoom und Drehen
+async function agPlanDoc(pi){
+  if(AG_P.docs[pi]) return AG_P.docs[pi];
+  if(typeof pdfjsLib==='undefined') throw new Error('PDF-Anzeige nicht geladen');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const blob=await spDownloadBlob(agDir(AG_P.pid)+AG_P.plaene[pi].f);
+  const doc=await pdfjsLib.getDocument({data:await blob.arrayBuffer()}).promise;
+  if(AG_P) AG_P.docs[pi]=doc;
+  return doc;
+}
+function agPlanSet(k,v){ if(!AG_P) return;
+  if(k==='pi'){ AG_P.pi=+v; AG_P.seite=1; }
+  else if(k==='seite') AG_P.seite=Math.max(1, AG_P.seite+v);
+  else if(k==='zoom') AG_P.zoom=Math.min(6, Math.max(1, +(AG_P.zoom*v).toFixed(2)));
+  else if(k==='rot') AG_P.rot=(AG_P.rot+90)%360;
+  agPlanZeig();
+}
+async function agPlanZeig(){
+  if(!AG_P) return;
+  const bar=document.getElementById('agPlBar'), box=document.getElementById('agPlBox'); if(!bar||!box) return;
+  if(!AG_P.plaene.length){ bar.innerHTML=''; box.innerHTML='<div class="agleer">Zu dieser Baustelle ist kein Installationsplan hinterlegt.</div>'; return; }
+  if(!box.clientWidth) return;                       // Plan-Spalte ist (am Handy) gerade ausgeblendet
+  const lauf=++AG_P.lauf, st=AG_P;
+  if(!box.querySelector('canvas')) box.innerHTML='<div class="agleer">Plan wird geladen …</div>';
+  try{
+    const doc=await agPlanDoc(st.pi); if(AG_P!==st || st.lauf!==lauf) return;
+    st.seite=Math.min(st.seite, doc.numPages);
+    const page=await doc.getPage(st.seite); if(AG_P!==st || st.lauf!==lauf) return;
+    const v1=page.getViewport({scale:1, rotation:(page.rotate+st.rot)%360});
+    const breit=Math.max(200, box.clientWidth-12)*st.zoom;
+    let scale=(breit/v1.width)*Math.min(2, window.devicePixelRatio||1);
+    const grenze=Math.min(4800/Math.max(v1.width,v1.height), Math.sqrt(14e6/(v1.width*v1.height)));   // iOS: Zeichenfläche höchstens ~16 Mio. Bildpunkte
+    scale=Math.min(scale, grenze);
+    const vp=page.getViewport({scale, rotation:(page.rotate+st.rot)%360});
+    const cv=document.createElement('canvas'); cv.width=Math.round(vp.width); cv.height=Math.round(vp.height); cv.style.width=Math.round(breit)+'px';
+    await page.render({canvasContext:cv.getContext('2d'), viewport:vp}).promise;
+    if(AG_P!==st || st.lauf!==lauf) return;
+    box.innerHTML=''; box.appendChild(cv);
+    bar.innerHTML=(st.plaene.length>1?'<select onchange="agPlanSet(\'pi\',this.value)">'+st.plaene.map((pl,i)=>'<option value="'+i+'"'+(i===st.pi?' selected':'')+'>'+escapeHtml(pl.n)+'</option>').join('')+'</select>':'<span class="agplname">'+escapeHtml(st.plaene[0].n)+'</span>')+
+      (doc.numPages>1?'<button class="agb" onclick="agPlanSet(\'seite\',-1)">‹</button><span>'+st.seite+' / '+doc.numPages+'</span><button class="agb" onclick="agPlanSet(\'seite\',1)">›</button>':'')+
+      '<button class="agb" onclick="agPlanSet(\'zoom\',1/1.5)">&#8722;</button><button class="agb" onclick="agPlanSet(\'zoom\',1.5)">&#65291;</button><button class="agb" onclick="agPlanSet(\'rot\')" title="Drehen">&#10227;</button>';
+  }catch(e){ if(AG_P===st && st.lauf===lauf) box.innerHTML='<div class="agleer">Der Plan lässt sich gerade nicht anzeigen ('+escapeHtml((e&&e.message)||String(e))+').</div>'; }
+}
+
 // ── Kleinauftrag nachträglich (v194) ────────────────────────────────────────
 // Eine Baustelle ohne Positionen (angelegt als „Ohne Positionen", oder die Stückliste
 // kam nie) bekommt ihre Geräte über dieselbe Eingabe wie beim Neuanlegen eines
@@ -13513,8 +13938,11 @@ async function confirmCreateProject(){
   if(!plz){ alert('Bitte die PLZ der Baustelle eingeben (Pflichtfeld).'); document.getElementById('impPlz').focus(); return; }
   // Stückliste ist optional: für Abnahme-/Servicefälle wird zunächst nur die Baustelle
   // gebraucht (Mängel hängen als allgemeine Restarbeiten an ihr, nicht an Positionen).
-  let lv;
-  if(IMP_ART==='klein'){
+  let lv, agQ=null;
+  if(IMP_ART==='ki'){
+    agQ=await agWizLesen(); if(!agQ) return;
+    lv=[];
+  } else if(IMP_ART==='klein'){
     const ohne=KLEIN.findIndex(k=>!String(k.bez||'').trim() && (String(k.fab||'').trim() || String(k.typ||'').trim()));
     if(ohne>=0){ alert('Bei Gerät '+(ohne+1)+' fehlt die Bezeichnung (z. B. „Kombidämpfer").'); return; }
     lv=kleinLV();
@@ -13530,11 +13958,26 @@ async function confirmCreateProject(){
   const name=(nummer+' '+ort+' '+objekt).replace(/\s+/g,' ').trim();
   const act=document.getElementById('impActions');
   act.innerHTML='<div style="color:#d7c1ae">Baustelle wird angelegt …</div>';
-  try{ const pid=await createProject(name, lv, auftraggeber, {nummer,ort,objekt,strasse,plz,auftragsnr}); await selectProject(pid); }
+  try{
+    if(agQ){
+      // Erst die Quellen sichern, dann die Baustelle anlegen: scheitert das Hochladen,
+      // entsteht keine halbe Baustelle. Die pid steht deshalb schon vorher fest.
+      const pid=slugify(name)+'-'+Date.now();
+      act.innerHTML='<div style="color:#d7c1ae">Stückliste und Plan werden gesichert …</div>';
+      const plaene=await agQuellenSichern(pid, agQ);
+      act.innerHTML='<div style="color:#d7c1ae">Baustelle wird angelegt …</div>';
+      await createProject(name, [], auftraggeber, {nummer,ort,objekt,strasse,plz,auftragsnr, pid,
+        abgleich:{stand:'wartet', plaene, liste:agQ.name, von:USER||'', ts:new Date().toISOString()}});
+      await selectProject(pid);
+      agStart(pid, agQ);
+      return;
+    }
+    const pid=await createProject(name, lv, auftraggeber, {nummer,ort,objekt,strasse,plz,auftragsnr}); await selectProject(pid); }
   catch(e){
     alert('Anlegen fehlgeschlagen: '+(e.message||e));
     // Eingaben stehen lassen (Kopfdaten, Geräte) – nur den Knopf zurückholen
     act.innerHTML='<button onclick="confirmCreateProject()" style="background:#3a7a3a;color:#fff;border:none;border-radius:8px;padding:12px 24px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit">Baustelle anlegen</button>';
+    impArtRender();   // Beschriftung des Knopfs passend zur gewählten Art
   }
 }
 
@@ -13716,7 +14159,10 @@ function ovrSetzen(pos, patch){
 async function lvFeldNachtragen(pos, felder){
   // Über die Warteschlange (v159): offline gemacht, wird es später nachgetragen.
   const pid=PID; if(!pid) return;
-  await idbSet('outbox', 'lvfeld|'+pid+'|'+pos, {kind:'lvfeld', pid, pos, felder, ts:nowMs()});
+  // v196: wartet für diese Position schon ein Nachtrag, zusammenführen statt ersetzen –
+  // sonst ginge z. B. die Bestätigung aus dem Abgleich verloren, wenn gleich danach das Gewerk korrigiert wird.
+  const key='lvfeld|'+pid+'|'+pos; let alt=null; try{ alt=await idbGet('outbox', key); }catch(e){}
+  await idbSet('outbox', key, {kind:'lvfeld', pid, pos, felder:Object.assign({}, alt&&alt.felder, felder), ts:nowMs()});
   updSyncBadge(); flushOutbox();
 }
 // Wartende Stücklisten-Felder einer Baustelle gebündelt nachtragen: frisch laden,
