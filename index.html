@@ -599,6 +599,19 @@ body.lvadm .bhdr .lvonly{display:inline-block !important;}
 @media (prefers-color-scheme: dark){ .agrow-g{color:#e6c07a;} }
 .agrow-c{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:8px;}
 .agrow-ok{margin-left:auto;}
+.plbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;background:var(--bhdr-bg);border-bottom:1px solid var(--line);}
+.plbar-e{display:flex;align-items:center;gap:10px;border:1px solid #b8860b;border-radius:10px;padding:5px 6px 5px 11px;}
+.plbar-n{font-size:13px;font-weight:700;} .plbar-n small{display:block;font-weight:400;font-size:11px;color:var(--accent2);max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.plbar .agb{padding:6px 13px;} .plbar-v{color:var(--accent2);}
+.plv{position:fixed;inset:0;z-index:2200;background:var(--page);color:var(--text);display:flex;flex-direction:column;}
+.plv-h{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);} .plv-t{flex:1;min-width:0;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .plv-t small{display:block;font-weight:400;font-size:11.5px;color:var(--accent2);}
+.plv-b,.plv-f{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 12px;font-size:12.5px;} .plv-b{border-bottom:1px solid var(--line);} .plv-f{border-top:1px solid var(--line);padding-bottom:calc(7px + env(safe-area-inset-bottom));}
+.plv-b:empty{display:none;} .plv-sp{flex:1;} .plv .agb{padding:6px 12px;}
+.plv-box{flex:1;overflow:auto;background:#fff;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;} .plv-w{position:relative;} .plv-w canvas{display:block;width:100%;} .plv-w svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;} .plv-box .agleer{color:#555;}
+.plvw{max-width:520px;max-height:88vh;overflow:auto;} .plvw-e{border:1px solid #555;border-radius:10px;padding:10px 12px;margin:10px 0;}
+.plvw-n{font-weight:700;font-size:14px;word-break:break-all;} .plvw-m{font-size:11.5px;color:#bbb;margin:2px 0 8px;}
+.plvw-l{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;} .plvw-l select{flex:1;font-family:inherit;font-size:13px;padding:6px;border-radius:8px;}
+.plvw-k{display:flex;gap:8px;flex-wrap:wrap;} .agrow-pl{margin-left:auto;}
 .agleer{font-size:13px;color:var(--accent2);text-align:center;padding:22px 14px;line-height:1.5;}
 .agplbar{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--line);font-size:12.5px;flex-wrap:wrap;min-height:20px;}
 .agplbar .agb{padding:3px 12px;font-size:16px;line-height:1.3;} .agplbar select{max-width:50%;font-family:inherit;font-size:12.5px;padding:5px;}
@@ -2206,6 +2219,7 @@ function buildPanels(){
       '<button class="etbtn" style="background:#5b4c2a" onclick="etAlleMenu(\'bfotos\',this)">&#127959; Bauphase <span class="etcnt" id="ETCBALL"></span> &#9662;</button>'+
       '<span class="ethint">Anlagenfotos = Montageverlauf · Bauphase = Bauleiter (Bauzustand, Installationskontrolle, Aufmaß) · je Bereich oder ganze Baustelle</span>';
     main.appendChild(ea);
+    const pa=document.createElement('div'); pa.className='plbar'; pa.id='PLALL'; pa.dataset.sec='*'; pa.style.display='none'; main.appendChild(pa);   // v199: Pläne in der Ansicht „Alle" einmal
   }
   DATA.forEach((sec,secIdx)=>{
     const panel=document.createElement('div');
@@ -2220,6 +2234,7 @@ function buildPanels(){
       '<button class="bedit lvonly" title="Etage umbenennen, verschieben oder löschen" onclick="openEtageEdit(\''+escapeHtml(sec.pos)+'\')">&#9998; Etage</button>'+
       '<span class="ethint">Anlagenfotos = Montageverlauf · Bauphase = Bauleiter (Bauzustand, Installationskontrolle, Aufmaß)</span>';
     panel.appendChild(etbar);
+    { const pb=document.createElement('div'); pb.className='plbar'; pb.dataset.sec=sec.pos; pb.style.display='none'; panel.appendChild(pb); }   // v199: Installationsplan des Bereichs
     // Etagen-Restarbeiten stehen gebündelt oben im Sammel-Balken „Allgemeine
     // Restarbeiten" (updAllgSection); das Dichtigkeitsprotokoll steht als Abschluss
     // ganz unten (updDichtTasks → #DT_bottom). Kein Dauerblock je Etage mehr.
@@ -2254,6 +2269,7 @@ function buildPanels(){
   <div class="fsec">
     <button class="fbtn" id="FB${id}" onclick="trf('${item.pos}')">&#128247; Foto</button>
     <button class="fbtn" style="background:#4a3a28;margin-left:6px" onclick="trpdf('${item.pos}',this)">&#128196; Protokoll</button>
+    <button class="fbtn plbtn" data-pos="${escapeHtml(item.pos)}" style="display:none;background:transparent;border:1px solid #b8860b;color:#b8860b;margin-left:6px" onclick="plZeig(this.dataset.pos)" title="Stelle dieser Position im Installationsplan zeigen">&#128208; Im Plan</button>
     <button class="fbtn histbtn" style="background:transparent;border:1px solid var(--line);color:var(--accent2);margin-left:6px" onclick="openHist('${item.pos}')" title="Änderungsverlauf dieser Position">&#128338; Verlauf</button>
     <button class="fbtn lvonly" style="background:transparent;border:1px solid var(--line);color:var(--accent2);margin-left:6px" onclick="openPosEdit('${item.pos}')" title="Position bearbeiten oder aus der Stückliste löschen">&#9998; Position</button>
     <button class="fbtn notebtn" id="NB${id}" onclick="tgNote('${item.pos}')" title="Notiz zu dieser Position">&#9998; Notiz</button>
@@ -2312,6 +2328,7 @@ function buildPanels(){
   dtb.className='rasec dtsec'; dtb.id='DT_bottom';
   main.appendChild(dtb);
   const dk=document.createElement('div'); dk.id='DOKU'; main.appendChild(dk);
+  try{ if(PL.pid!==PID) plLaden(); else plNeu(); }catch(e){}   // v199: Planleisten und „Im Plan"-Knöpfe
   updGewerkSwitcher();
   updAllgSection();   // Sammel-Balken für allgemeine Restarbeiten füllen
   syncPanels();       // sichtbar machen, was zum aktiven Tab gehört (auch „Alle")
@@ -2458,8 +2475,15 @@ function startData(){
 // APP_VERSION bei jedem Release zusammen mit sw.js hochzählen und oben einen
 // CHANGELOG-Eintrag ergänzen. Es werden nur Punkte gezeigt, die neuer sind als
 // die zuletzt vom Nutzer gesehene Version.
-const APP_VERSION = 198;
+const APP_VERSION = 199;
 const CHANGELOG = [
+  { v:199, titel:'Installationsplan je Bereich und „Im Plan zeigen"', punkte:[
+    'In jedem Bereich steht oben der Installationsplan – „Öffnen" zeigt den ganzen Plan. Mit zwei Fingern vergrößern.',
+    'Neuer Knopf „📐 Im Plan" an der Position: Die App springt zur Stelle im Plan. Rot umrandet ist das Textfeld mit den Anschlüssen, rot eingekreist das Gerät, auf das es zeigt.',
+    'Den Knopf gibt es nur bei Positionen, die im Plan stehen (Möbel ohne Anschluss meist nicht). Steht eine Position mehrfach im Plan, lässt sich durchblättern.',
+    'Im Plan gibt es „Position suchen" (Nummer eintippen) und „Als PDF".',
+    'Bauleitung und Innendienst legen Pläne über „⚙ Pläne" ab, ordnen sie einem Bereich zu oder tauschen sie gegen einen neuen Stand.',
+    'Ohne Netz geht ein Plan nur, wenn er auf diesem Gerät schon einmal geöffnet wurde.' ]},
   { v:198, titel:'Abgleich mit Claude läuft jetzt im Hintergrund', punkte:[
     'Der Abgleich bricht bei großen Stücklisten nicht mehr nach knapp 4 Minuten ab. Er läuft auf dem Server weiter, die App holt das Ergebnis ab.',
     'Geht das Fenster zwischendurch zu: in der Baustelle auf „✨ Abgleich mit Claude starten" tippen. Die App holt dann das fertige Ergebnis – es wird nicht noch einmal gerechnet.',
@@ -9781,6 +9805,7 @@ function updEtbarVis(){
   // (#LVSTALL), sonst je Bereich. Über die Klasse .aus, nicht über style.display:
   // .lvonly setzt display mit !important, und es soll weiter entscheiden, ob die
   // Knöpfe für diesen Benutzer überhaupt sichtbar sind.
+  try{ plNeu(); }catch(e){}   // v199: Planleisten folgen derselben Regel
   document.body.classList.toggle('alle-ber', ETBAR_ALLE && DATA.length>1);   // Bereichs-Marke an den Positionen
   const la=document.getElementById('LVSTALL');
   const einmal = ETBAR_ALLE && !!la;
@@ -13712,6 +13737,7 @@ async function agStart(pid, q){
     p.stammEdit=jetzt; p.lastEdit=jetzt;
     try{ await saveProjects(); }catch(e){ console.warn('Abgleich-Stand speichern:',e); }
     if(PID===pid){ DATA.length=0; erg.lv.forEach(s=>DATA.push(s)); buildTabs(); buildPanels(); restoreUI(); applyF(); }
+    if(PID===pid) plIndexBauen().catch(()=>{});   // Positionen im Plan suchen (für „Im Plan zeigen")
     const nWeg=(erg.weggelassen||[]).length, nHin=(erg.hinweise||[]).length+(erg.bereinigt||[]).length;
     const darf=darfLVAendern();
     agLaufEnde('<div class="agdlg-t">&#10003; Abgleich fertig</div>'+
@@ -13783,6 +13809,7 @@ function agZeile(i){
     (ag.p?'<div class="agrow-s">Laut Plan: '+escapeHtml(ag.p)+'</div>':'')+
     (ag.s===2?'<div class="agrow-s">&#10003; bestätigt'+(ag.von?' von '+escapeHtml(ag.von):'')+'</div>':'')+
     '<div class="agrow-c">'+AG_GEW.map(([c,l])=>'<span class="agchip'+(gew.indexOf(c)>=0?' an':'')+'" onclick="agChip('+i+',\''+c+'\')">'+l+'</span>').join('')+
+    (plStellen(it.pos).length?'<button class="agb agrow-pl" data-pos="'+escapeHtml(it.pos)+'" onclick="plZeig(this.dataset.pos)">&#128208; Im Plan zeigen</button>':'')+
     ((ag.s===0||geaendert)?'<button class="agb agb-p agrow-ok" onclick="agOk('+i+')">&#10003; '+(geaendert?'so speichern':'stimmt')+'</button>':'')+'</div></div>';
 }
 function agPruefListe(){
@@ -13892,6 +13919,367 @@ async function agPlanZeig(){
       (doc.numPages>1?'<button class="agb" onclick="agPlanSet(\'seite\',-1)">‹</button><span>'+st.seite+' / '+doc.numPages+'</span><button class="agb" onclick="agPlanSet(\'seite\',1)">›</button>':'')+
       '<button class="agb" onclick="agPlanSet(\'zoom\',1/1.5)">&#8722;</button><button class="agb" onclick="agPlanSet(\'zoom\',1.5)">&#65291;</button><button class="agb" onclick="agPlanSet(\'rot\')" title="Drehen">&#10227;</button>';
   }catch(e){ if(AG_P===st && st.lauf===lauf) box.innerHTML='<div class="agleer">Der Plan lässt sich gerade nicht anzeigen ('+escapeHtml((e&&e.message)||String(e))+').</div>'; }
+}
+
+// ── Installationspläne je Bereich + „Im Plan zeigen" (v199) ──────────────────
+// Ablage    _abgleich/<pid>/<datei>.pdf  (dieselbe Ablage wie die Pläne aus dem Abgleich)
+// Baustelle p.plaene = [{f, n, b, ts, von, alt:[{f,n,ts}]}]   b = Reiter-Nummer, '' = alle Bereiche,
+//           fehlt b, gilt der Vorschlag aus dem Verzeichnis. Fehlt p.plaene, gelten die Pläne des Abgleichs.
+// Verzeichnis _abgleich/<pid>/planindex.json = {v, sig, plaene:{<f>:{b, seiten:[{w,h}], pos:{<pos>:[{s,k:[x0,y0,x1,y1],z:[[x,y]]}]}}}}
+//           Koordinaten in Seitenansicht bei Maßstab 1 (Seitendrehung eingerechnet).
+//           Die App sucht die Positionsnummer im Text des Plans und folgt der Hinweislinie vom Textfeld zum Gerät.
+const PL_MAX_MB=20;
+let PL={pid:null, idx:null, lauf:0, baut:false};
+let PLV=null;   // offene Plan-Ansicht
+function plDatei(p){ return p?(Array.isArray(p.plaene)?p.plaene:(((p.abgleich||{}).plaene)||[]).map(x=>({f:x.f, n:x.n}))):[]; }
+function plBereich(pl){ if(pl.b!==undefined && pl.b!==null) return pl.b; const e=PL.idx && PL.idx.plaene && PL.idx.plaene[pl.f]; return (e && e.b) || ''; }
+function plFuer(secPos){ const p=agProj(PID); return plDatei(p).filter(pl=>{ const b=plBereich(pl); return !b || b===secPos || !DATA.some(s=>s.pos===b); }); }
+function plSig(p){ return plDatei(p).map(x=>x.f+':'+(x.b==null?'?':x.b)).join('|')+'#'+agItems().map(it=>it.pos).join(','); }
+function plKey(nr){ return String(nr).replace(/\s+/g,'').replace(/\.+$/,'').split('.').map(t=>/^\d+$/.test(t)?String(parseInt(t,10)):t.toLowerCase()).join('.'); }
+// Fundstellen einer Position: zuerst im Plan des eigenen Bereichs
+function plStellen(pos){
+  if(PL.pid!==PID || !PL.idx || !PL.idx.plaene) return [];
+  const p=agProj(PID), sec=DATA.find(s=>(s.subsections||[]).some(su=>(su.items||[]).some(it=>it.pos===pos)));
+  const out=[];
+  plDatei(p).forEach(pl=>{ const e=PL.idx.plaene[pl.f]; if(!e || !e.pos || !e.pos[pos]) return;
+    const b=plBereich(pl), eigen=!!(sec && b===sec.pos);
+    e.pos[pos].forEach(st=>out.push({f:pl.f, n:pl.n, eigen, s:st.s, k:st.k, z:st.z||[]})); });
+  out.sort((a,b)=>(b.eigen-a.eigen)||((b.z.length>0)-(a.z.length>0)));
+  return out;
+}
+// Knöpfe und Planleisten in der Baustelle auf den Stand des Verzeichnisses bringen
+function plNeu(){
+  const p=agProj(PID), darf=darfLVAendern(), alle=plDatei(p);
+  document.querySelectorAll('.plbtn').forEach(b=>{ b.style.display=plStellen(b.dataset.pos).length?'':'none'; });
+  // In der Ansicht „Alle" stehen die Pläne einmal oben (mit Bereich), sonst im jeweiligen Bereich
+  const sammel=(typeof ETBAR_ALLE!=='undefined' && ETBAR_ALLE) && !!document.getElementById('PLALL');
+  const bname=pl=>{ const b=plBereich(pl), s=DATA.find(x=>x.pos===b); return s?' '+escapeHtml(s.label||s.bez||''):''; };
+  document.querySelectorAll('.plbar').forEach(el=>{
+    const alleB=el.dataset.sec==='*';
+    if(alleB!==sammel){ el.innerHTML=''; el.style.display='none'; return; }
+    const liste=alleB?alle:plFuer(el.dataset.sec);
+    let h=liste.map(pl=>'<span class="plbar-e"><span class="plbar-n">&#128208; Installationsplan'+(alleB?bname(pl):'')+'<small>'+escapeHtml(pl.n||pl.f)+(pl.ts?' · abgelegt '+new Date(pl.ts).toLocaleDateString('de-DE'):'')+'</small></span>'+
+      '<button class="agb agb-p" data-f="'+escapeHtml(pl.f)+'" onclick="plOeffnen(this.dataset.f)">Öffnen</button></span>').join('');
+    if(darf) h+='<button class="agb plbar-v" onclick="plVerw()">'+(alle.length?'&#9881; Pläne':'&#65291; Installationsplan ablegen')+'</button>';
+    el.innerHTML=h; el.style.display=h?'':'none';
+  });
+}
+async function plLaden(){
+  const pid=PID, lauf=++PL.lauf;
+  PL.pid=pid; PL.idx=null;
+  try{ const t=localStorage.getItem('plidx_'+pid); if(t) PL.idx=JSON.parse(t); }catch(e){}
+  plNeu();
+  const p=agProj(pid); if(!p || !navigator.onLine || !plDatei(p).length) return;   // ohne Pläne keine Abfrage
+  try{
+    const txt=await spTryDownloadTextStrict(agDir(pid)+'planindex.json');
+    if(PL.lauf!==lauf || PID!==pid) return;
+    if(txt){ PL.idx=JSON.parse(txt); try{ localStorage.setItem('plidx_'+pid, txt); }catch(e){} plNeu(); }
+    if(plDatei(p).length && DATA.length && (!PL.idx || PL.idx.sig!==plSig(p))) plIndexBauen();   // fehlt oder veraltet: im Hintergrund neu
+  }catch(e){ console.warn('Planverzeichnis laden:', e); }
+}
+async function plBlob(pid, f){
+  const url='/__plan/'+encodeURIComponent(pid)+'/'+encodeURIComponent(f);
+  let c=null; try{ c=await caches.open('kpc-plaene'); const r=await c.match(url); if(r) return await r.blob(); }catch(e){}
+  if(!navigator.onLine) throw new Error('Der Plan ist auf diesem Gerät noch nicht gespeichert – einmal mit Netz öffnen.');
+  const blob=await spDownloadBlob(agDir(pid)+f);
+  try{ if(c) await c.put(url, new Response(blob, {headers:{'Content-Type':'application/pdf'}})); }catch(e){}
+  return blob;
+}
+async function plDoc(blob){
+  if(typeof pdfjsLib==='undefined') throw new Error('PDF-Anzeige nicht geladen');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  return await pdfjsLib.getDocument({data:await blob.arrayBuffer()}).promise;
+}
+// Welche Nummern gelten in einem Plan? voll = ganze Nummer; kurz = ohne die Reiter-Ziffer („Pos.02.01" für 01.02.1), nur in Texten mit „Pos"
+function plKarte(secPos){
+  const k={voll:{}, kurz:{}};
+  DATA.forEach(s=>(s.subsections||[]).forEach(su=>(su.items||[]).forEach(it=>{
+    k.voll[plKey(it.pos)]=it.pos;
+    if(secPos && s.pos!==secPos) return;
+    const teile=String(it.pos).split('.'); if(teile.length<3) return;
+    const kk=plKey(teile.slice(1).join('.'));
+    k.kurz[kk]=(k.kurz[kk]===undefined || k.kurz[kk]===it.pos)?it.pos:null;      // mehrdeutig -> nicht verwenden
+  })));
+  return k;
+}
+async function plTextFunde(page, karte){
+  const vp=page.getViewport({scale:1}), T=vp.transform, tc=await page.getTextContent(), funde=[];
+  const ap=(x,y)=>[T[0]*x+T[2]*y+T[4], T[1]*x+T[3]*y+T[5]];
+  tc.items.forEach(it=>{ if(!it.str) return;
+    const hatPos=/pos/i.test(it.str), re=/[0-9]+(?:\.[0-9A-Za-z]+)+/g; let m;
+    while((m=re.exec(it.str))){
+      const key=plKey(m[0]), pos=karte.voll[key] || (hatPos && karte.kurz[key]) || null; if(!pos) continue;
+      const tm=it.transform, len=it.str.length||1, w=it.width||0, h=it.height||8;
+      const dl=Math.hypot(tm[0],tm[1])||1, dx=tm[0]/dl, dy=tm[1]/dl;
+      const s0=w*m.index/len, s1=w*(m.index+m[0].length)/len;
+      const a=ap(tm[4]+dx*s0, tm[5]+dy*s0), b=ap(tm[4]+dx*s1-dy*h, tm[5]+dy*s1+dx*h);
+      funde.push({nr:pos, x0:Math.min(a[0],b[0]), y0:Math.min(a[1],b[1]), x1:Math.max(a[0],b[0]), y1:Math.max(a[1],b[1])});
+    } });
+  return funde;
+}
+// Zu jeder Fundstelle das umgebende Textfeld und die Enden seiner Hinweislinien
+async function plSeiteIndex(page, karte){
+  const funde=await plTextFunde(page, karte); if(!funde.length) return [];
+  const vp=page.getViewport({scale:1}), T=vp.transform, O=pdfjsLib.OPS, ol=await page.getOperatorList();
+  const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1], a[0]*b[2]+a[2]*b[3], a[1]*b[2]+a[3]*b[3], a[0]*b[4]+a[2]*b[5]+a[4], a[1]*b[4]+a[3]*b[5]+a[5]];
+  let ctm=T.slice(); const st=[], segs=[], rects=[];
+  const P=(x,y)=>[ctm[0]*x+ctm[2]*y+ctm[4], ctm[1]*x+ctm[3]*y+ctm[5]];
+  for(let i=0;i<ol.fnArray.length;i++){ const fn=ol.fnArray[i], a=ol.argsArray[i];
+    if(fn===O.save) st.push(ctm);
+    else if(fn===O.restore){ if(st.length) ctm=st.pop(); }
+    else if(fn===O.transform) ctm=mul(ctm,a);
+    else if(fn===O.paintFormXObjectBegin){ st.push(ctm); if(a && a[0]) ctm=mul(ctm,a[0]); }
+    else if(fn===O.paintFormXObjectEnd){ if(st.length) ctm=st.pop(); }
+    else if(fn===O.constructPath){ const ops=a[0], ar=a[1]; let k=0, cur=null, start=null, sub=[];
+      // Textfelder sind meist als vier Linien gezeichnet, nicht als Rechteck
+      const ende=()=>{ if(sub.length>=4 && sub.length<=5){ const f=sub[0], l=sub[sub.length-1];
+          if(Math.abs(f[0]-l[2])<1 && Math.abs(f[1]-l[3])<1 && sub.every(q=>Math.abs(q[0]-q[2])<1||Math.abs(q[1]-q[3])<1)){
+            const xs=[], ys=[]; sub.forEach(q=>{ xs.push(q[0],q[2]); ys.push(q[1],q[3]); });
+            rects.push([Math.min.apply(null,xs),Math.min.apply(null,ys),Math.max.apply(null,xs),Math.max.apply(null,ys)]); } } sub=[]; };
+      const seg=(p,n)=>{ const q=[p[0],p[1],n[0],n[1]]; segs.push(q); sub.push(q); };
+      for(const op of ops){
+        if(op===O.moveTo){ ende(); cur=P(ar[k],ar[k+1]); start=cur; k+=2; }
+        else if(op===O.lineTo){ const n=P(ar[k],ar[k+1]); k+=2; if(cur) seg(cur,n); cur=n; }
+        else if(op===O.curveTo){ cur=P(ar[k+4],ar[k+5]); k+=6; sub=[]; }
+        else if(op===O.curveTo2||op===O.curveTo3){ cur=P(ar[k+2],ar[k+3]); k+=4; sub=[]; }
+        else if(op===O.closePath){ if(cur&&start&&(Math.abs(cur[0]-start[0])>.5||Math.abs(cur[1]-start[1])>.5)) seg(cur,start); cur=start; ende(); }
+        else if(op===O.rectangle){ ende(); const p1=P(ar[k],ar[k+1]), p2=P(ar[k]+ar[k+2],ar[k+1]+ar[k+3]); k+=4;
+          rects.push([Math.min(p1[0],p2[0]),Math.min(p1[1],p2[1]),Math.max(p1[0],p2[0]),Math.max(p1[1],p2[1])]); }
+      } ende(); } }
+  const e=2.5, out=[], nah=(x,y,u,v)=>Math.abs(x-u)<1.5&&Math.abs(y-v)<1.5;
+  for(const f of funde){
+    const cx=(f.x0+f.x1)/2, cy=(f.y0+f.y1)/2;
+    let r=null, fl=1e12;
+    for(const q of rects){ if(q[0]<=cx&&cx<=q[2]&&q[1]<=cy&&cy<=q[3]){ const w=q[2]-q[0], h=q[3]-q[1]; if(w<700&&h<420&&w>20&&h>8&&w*h<fl){ fl=w*h; r=q; } } }
+    const ziele=[];
+    if(r){
+      const rand=(x,y)=>((Math.abs(x-r[0])<e||Math.abs(x-r[2])<e)&&y>=r[1]-e&&y<=r[3]+e)||((Math.abs(y-r[1])<e||Math.abs(y-r[3])<e)&&x>=r[0]-e&&x<=r[2]+e);
+      const innen=(x,y)=>x>=r[0]-e&&x<=r[2]+e&&y>=r[1]-e&&y<=r[3]+e;
+      const um=segs.filter(s=>Math.min(s[0],s[2])<r[2]+1800&&Math.max(s[0],s[2])>r[0]-1800&&Math.min(s[1],s[3])<r[3]+1800&&Math.max(s[1],s[3])>r[1]-1800);
+      const weiter=(px,py,qx,qy)=>um.filter(u=>Math.hypot(u[2]-u[0],u[3]-u[1])>25 && ((nah(u[0],u[1],qx,qy)&&!nah(u[2],u[3],px,py))||(nah(u[2],u[3],qx,qy)&&!nah(u[0],u[1],px,py))))
+        .map(u=>nah(u[0],u[1],qx,qy)?[u[2],u[3]]:[u[0],u[1]]);
+      for(const s of um){
+        for(const [ax,ay,bx,by] of [[s[0],s[1],s[2],s[3]],[s[2],s[3],s[0],s[1]]]){
+          if(!rand(ax,ay) || innen(bx,by) || Math.hypot(ax-bx,ay-by)>80) continue;
+          // kurzer Stummel aus dem Textfeld; dort verzweigt die Linie zu jedem Gerät
+          const aeste=weiter(ax,ay,bx,by).slice(0,6);
+          aeste.forEach(a=>{ let px=bx, py=by, qx=a[0], qy=a[1];
+            // nur über kurze Zwischenstücke weitergehen – am Ende einer langen Linie sitzt das Gerät, dahinter beginnen fremde Linien
+            for(let t=0;t<2 && Math.hypot(qx-px,qy-py)<60;t++){ const n=weiter(px,py,qx,qy); if(n.length!==1) break; px=qx; py=qy; qx=n[0][0]; qy=n[0][1]; }
+            ziele.push([qx,qy]); });
+        } }
+    }
+    const z=[]; ziele.forEach(p=>{ if(z.length<6 && !z.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<25)) z.push([Math.round(p[0]),Math.round(p[1])]); });
+    out.push({nr:f.nr, k:(r||[f.x0-6,f.y0-6,f.x1+90,f.y1+6]).map(Math.round), z});
+  }
+  return out;
+}
+// Verzeichnis neu aufbauen (nach Ablegen/Ändern eines Plans oder wenn es fehlt). Läuft im Hintergrund.
+async function plIndexBauen(){
+  if(PL.baut || !navigator.onLine || !DATA.length) return;
+  const pid=PID, p=agProj(pid); if(!p) return;
+  PL.baut=true;
+  try{
+    const idx={v:1, sig:plSig(p), plaene:{}};
+    for(const pl of plDatei(p)){
+      const e={b:'', seiten:[], pos:{}};
+      try{
+        const doc=await plDoc(await plBlob(pid, pl.f));
+        const n=Math.min(doc.numPages, 12), seiten=[];
+        for(let s=1;s<=n;s++) seiten.push(await doc.getPage(s));
+        // Bereich vorschlagen: der Reiter, dessen Nummern am häufigsten im Plan stehen
+        let b=pl.b;
+        if(b===undefined || b===null){
+          const treffer=[];
+          for(const sec of DATA){ const k=plKarte(sec.pos), nur={}; (sec.subsections||[]).forEach(su=>(su.items||[]).forEach(it=>nur[plKey(it.pos)]=it.pos)); k.voll=nur;
+            let z=0; for(const pg of seiten) z+=new Set((await plTextFunde(pg,k)).map(x=>x.nr)).size; treffer.push([sec.pos,z]); }
+          treffer.sort((x,y)=>y[1]-x[1]);
+          b=(treffer.length && treffer[0][1]>0 && (treffer.length<2 || treffer[1][1]*2<=treffer[0][1]))?treffer[0][0]:'';
+        }
+        e.b=b||'';
+        const karte=plKarte(e.b);
+        for(let s=0;s<seiten.length;s++){ const vp=seiten[s].getViewport({scale:1}); e.seiten.push({w:Math.round(vp.width), h:Math.round(vp.height)});
+          (await plSeiteIndex(seiten[s], karte)).forEach(f=>{ (e.pos[f.nr]=e.pos[f.nr]||[]).push({s:s+1, k:f.k, z:f.z}); }); }
+        try{ doc.destroy(); }catch(_){}
+      }catch(err){ console.warn('Plan einlesen:', pl.f, err); e.fehler=String((err&&err.message)||err).slice(0,120); }
+      idx.plaene[pl.f]=e;
+    }
+    if(PID!==pid) return;
+    const txt=JSON.stringify(idx);
+    PL.pid=pid; PL.idx=idx; try{ localStorage.setItem('plidx_'+pid, txt); }catch(e){}
+    plNeu();
+    try{ await spUploadText(agDir(pid)+'planindex.json', txt); }catch(e){ console.warn('Planverzeichnis sichern:', e); }
+  }finally{ PL.baut=false; }
+}
+
+// ── Plan-Ansicht: ganzer Plan oder Stelle einer Position ─────────────────────
+function plOeffnen(f){ plAnsicht({f, pos:null, stellen:[], i:0}); }
+function plZeig(pos){
+  const st=plStellen(pos); if(!st.length){ showToast('Diese Position steht nicht im Plan.'); return; }
+  plAnsicht({f:st[0].f, pos, stellen:st, i:0});
+}
+function plAnsicht(a){
+  plZu();
+  const it=a.pos?agItems().find(x=>x.pos===a.pos):null;
+  PLV=Object.assign({pid:PID, seite:1, zoom:1, lauf:0, doc:null, docF:null, blob:null, bez:it?it.bez:''}, a);
+  const ov=document.createElement('div'); ov.id='plV'; ov.className='plv';
+  ov.innerHTML='<div class="plv-h"><div class="plv-t"><small id="plvU"></small><span id="plvT"></span></div><button class="agpr-x" onclick="plZu()" title="Schließen">&#10005;</button></div>'+
+    '<div class="plv-b" id="plvBar"></div><div class="plv-box" id="plvBox"><div class="agleer">Plan wird geladen …</div></div><div class="plv-f" id="plvFuss"></div>';
+  document.body.appendChild(ov);
+  const box=ov.querySelector('#plvBox');
+  // Zwei-Finger-Zoom (die Seite selbst lässt sich in der App nicht aufziehen)
+  let d0=0, z0=1;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX, t[0].clientY-t[1].clientY);
+  box.addEventListener('touchstart', ev=>{ if(ev.touches.length===2){ d0=dist(ev.touches); z0=PLV?PLV.zoom:1; } }, {passive:true});
+  box.addEventListener('touchmove', ev=>{ if(ev.touches.length===2 && d0 && PLV){ ev.preventDefault();
+      const r=box.getBoundingClientRect(), mx=(ev.touches[0].clientX+ev.touches[1].clientX)/2-r.left, my=(ev.touches[0].clientY+ev.touches[1].clientY)/2-r.top;
+      plZoom(Math.min(8, Math.max(1, z0*dist(ev.touches)/d0)), mx, my); } }, {passive:false});
+  box.addEventListener('touchend', ev=>{ if(ev.touches.length<2) d0=0; }, {passive:true});
+  box.addEventListener('wheel', ev=>{ if(!(ev.ctrlKey||ev.metaKey) || !PLV) return; ev.preventDefault();
+      const r=box.getBoundingClientRect(); plZoom(Math.min(8, Math.max(1, PLV.zoom*(ev.deltaY<0?1.2:1/1.2))), ev.clientX-r.left, ev.clientY-r.top); }, {passive:false});
+  plMalen();
+}
+function plZu(){ const ov=document.getElementById('plV'); if(ov) ov.remove(); if(PLV && PLV.doc){ try{ PLV.doc.destroy(); }catch(e){} } PLV=null; }
+// Zoom um einen festen Punkt (mx,my im Fenster der Ansicht): nur die Breite ändern, nicht neu zeichnen
+function plZoom(z, mx, my){
+  const box=document.getElementById('plvBox'), cv=box&&box.querySelector('.plv-w'); if(!cv || !PLV) return;
+  if(mx===undefined){ mx=box.clientWidth/2; my=box.clientHeight/2; }
+  const alt=PLV.zoom, fx=(box.scrollLeft+mx)/alt, fy=(box.scrollTop+my)/alt;
+  PLV.zoom=z; cv.style.width=Math.round(PLV.basis*z)+'px';
+  box.scrollLeft=fx*z-mx; box.scrollTop=fy*z-my;
+}
+function plSchritt(d){ if(!PLV || !PLV.stellen.length) return; PLV.i=(PLV.i+d+PLV.stellen.length)%PLV.stellen.length; PLV.f=PLV.stellen[PLV.i].f; plMalen(); }
+function plSeite(d){ if(!PLV) return; PLV.seite+=d; plMalen(true); }
+function plGanz(){ if(!PLV) return; plZoom(1, 0, 0); const box=document.getElementById('plvBox'); if(box){ box.scrollLeft=0; box.scrollTop=0; } }
+function plSuche(){
+  if(!PLV) return;
+  const e=prompt('Positionsnummer suchen (z. B. 02.01.3):'); if(!e) return;
+  const key=plKey(e), it=agItems().find(x=>plKey(x.pos)===key);
+  const st=it?plStellen(it.pos):[];
+  if(!st.length){ alert('Die Position „'+e.trim()+'" steht in keinem abgelegten Plan.'); return; }
+  const eigene=st.filter(x=>x.f===PLV.f);
+  PLV.pos=it.pos; PLV.bez=it.bez; PLV.stellen=eigene.length?eigene.concat(st.filter(x=>x.f!==PLV.f)):st; PLV.i=0; PLV.f=PLV.stellen[0].f; plMalen();
+}
+async function plPdf(){
+  if(!PLV || !PLV.blob) return;
+  const p=agProj(PLV.pid), pl=plDatei(p).find(x=>x.f===PLV.f)||{};
+  const a=document.createElement('a'); a.href=URL.createObjectURL(PLV.blob); a.download=(pl.n||PLV.f).replace(/[\\/:*?"<>|]/g,'_'); document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 60000);
+}
+async function plMalen(nurSeite){
+  const st=PLV; if(!st) return;
+  const lauf=++st.lauf, box=document.getElementById('plvBox'), bar=document.getElementById('plvBar'), fuss=document.getElementById('plvFuss'); if(!box) return;
+  const p=agProj(st.pid), pl=plDatei(p).find(x=>x.f===st.f)||{f:st.f, n:st.f};
+  const stelle=(!nurSeite && st.stellen.length)?st.stellen[st.i]:null;
+  const b=plBereich(pl), sec=DATA.find(s=>s.pos===b);
+  document.getElementById('plvU').textContent=(st.pos?st.pos+' · ':'')+'Installationsplan'+(sec?' '+(sec.label||sec.bez||''):'');
+  document.getElementById('plvT').textContent=st.pos?(st.bez||''):(pl.n||pl.f);
+  try{
+    if(st.docF!==st.f){ box.innerHTML='<div class="agleer">Plan wird geladen …</div>';
+      const blob=await plBlob(st.pid, st.f), doc=await plDoc(blob);
+      if(PLV!==st || st.lauf!==lauf){ try{ doc.destroy(); }catch(e){} return; }
+      if(st.doc){ try{ st.doc.destroy(); }catch(e){} } st.doc=doc; st.docF=st.f; st.blob=blob; if(!stelle) st.seite=1; }
+    if(stelle) st.seite=stelle.s;
+    st.seite=Math.min(Math.max(1, st.seite), st.doc.numPages);
+    // Seite nur zeichnen, wenn sie noch nicht da ist – die Markierung liegt als eigene Ebene darüber
+    const key=st.f+'#'+st.seite;
+    let w=box.querySelector('.plv-w');
+    if(st.key!==key || !w){
+      if(w) box.innerHTML='<div class="agleer">Plan wird gezeichnet …</div>';
+      const page=await st.doc.getPage(st.seite); if(PLV!==st || st.lauf!==lauf) return;
+      const v1=page.getViewport({scale:1});
+      const grenze=Math.min(4800/Math.max(v1.width,v1.height), Math.sqrt(14e6/(v1.width*v1.height)));   // iOS: Zeichenfläche höchstens ~16 Mio. Bildpunkte
+      const vp=page.getViewport({scale:Math.min(grenze, 2.2)});
+      const cv=document.createElement('canvas'); cv.width=Math.round(vp.width); cv.height=Math.round(vp.height);
+      await page.render({canvasContext:cv.getContext('2d'), viewport:vp}).promise;
+      if(PLV!==st || st.lauf!==lauf) return;
+      w=document.createElement('div'); w.className='plv-w'; w.appendChild(cv);
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('viewBox','0 0 '+v1.width+' '+v1.height); w.appendChild(svg);
+      st.basis=Math.max(200, box.clientWidth); st.sw=v1.width; st.key=key; if(!stelle) st.zoom=1;
+      box.innerHTML=''; box.appendChild(w);
+    }
+    // Markierung: Textfeld umranden, Gerät einkreisen
+    const svg=w.querySelector('svg');
+    if(stelle){
+      const k=stelle.k;
+      svg.innerHTML='<rect x="'+(k[0]-4)+'" y="'+(k[1]-4)+'" width="'+(k[2]-k[0]+8)+'" height="'+(k[3]-k[1]+8)+'" fill="none" stroke="#e02020" stroke-width="3"/>'+
+        stelle.z.map(z=>'<circle cx="'+z[0]+'" cy="'+z[1]+'" r="26" fill="none" stroke="#e02020" stroke-width="4"/>').join('');
+      let um=[k[0],k[1],k[2],k[3]];
+      stelle.z.forEach(z=>{ um[0]=Math.min(um[0],z[0]-60); um[1]=Math.min(um[1],z[1]-60); um[2]=Math.max(um[2],z[0]+60); um[3]=Math.max(um[3],z[1]+60); });
+      um=[um[0]-25, um[1]-25, um[2]+25, um[3]+25];
+      // so weit vergrößern, dass Textfeld und Gerät das Fenster füllen
+      const z=Math.min(8, Math.max(1, Math.min(st.sw/(um[2]-um[0]), (st.sw/st.basis)*box.clientHeight/(um[3]-um[1])) ));
+      st.zoom=z; w.style.width=Math.round(st.basis*z)+'px';
+      const f=st.basis*z/st.sw;
+      box.scrollLeft=Math.max(0, ((um[0]+um[2])/2)*f-box.clientWidth/2); box.scrollTop=Math.max(0, ((um[1]+um[3])/2)*f-box.clientHeight/2);
+    }else{ svg.innerHTML=''; w.style.width=Math.round(st.basis*st.zoom)+'px'; }
+    const mehrSeiten=st.doc.numPages>1;
+    bar.innerHTML=(st.stellen.length>1?'<button class="agb" onclick="plSchritt(-1)">‹</button><span>Stelle '+(st.i+1)+' von '+st.stellen.length+'</span><button class="agb" onclick="plSchritt(1)">›</button>':'')+
+      (mehrSeiten?'<button class="agb" onclick="plSeite(-1)">‹ Seite</button><span>'+st.seite+' / '+st.doc.numPages+'</span><button class="agb" onclick="plSeite(1)">Seite ›</button>':'')+
+      '<span class="plv-sp"></span><button class="agb" onclick="plZoom(Math.max(1,PLV.zoom/1.5))">&#8722;</button><button class="agb" onclick="plZoom(Math.min(8,PLV.zoom*1.5))">&#65291;</button>';
+    fuss.innerHTML=(stelle?'<span class="plv-l"><b style="color:#e02020">&#9645;</b> Textfeld der Position'+(stelle.z.length?' &nbsp; <b style="color:#e02020">&#9711;</b> Gerät, auf das es zeigt':'')+'</span>':'')+
+      '<span class="plv-sp"></span>'+(stelle?'<button class="agb" onclick="plGanz()">Ganzer Plan</button>':'')+
+      '<button class="agb" onclick="plSuche()">&#128269; Position suchen</button><button class="agb" onclick="plPdf()">&#11015; Als PDF</button>';
+  }catch(e){ if(PLV===st && st.lauf===lauf) box.innerHTML='<div class="agleer">Der Plan lässt sich gerade nicht anzeigen ('+escapeHtml((e&&e.message)||String(e))+').</div>'; }
+}
+
+// ── Pläne verwalten (Bauleitung / Innendienst) ───────────────────────────────
+function plVerw(){
+  if(!darfLVAendern()) return lvGesperrt();
+  let ov=document.getElementById('plVw');
+  if(!ov){ ov=document.createElement('div'); ov.id='plVw'; ov.className='agdlg'; document.body.appendChild(ov); }
+  const p=agProj(PID), liste=plDatei(p);
+  const opt=b=>'<option value=""'+(!b?' selected':'')+'>Alle Bereiche</option>'+DATA.map(s=>'<option value="'+escapeHtml(s.pos)+'"'+(b===s.pos?' selected':'')+'>'+escapeHtml(s.label||s.bez||s.pos)+'</option>').join('');
+  ov.innerHTML='<div class="agdlg-b plvw"><div class="agdlg-t">&#128208; Installationspläne</div>'+
+    (liste.length?liste.map((pl,i)=>'<div class="plvw-e"><div class="plvw-n">'+escapeHtml(pl.n||pl.f)+'</div>'+
+      '<div class="plvw-m">'+(pl.ts?'abgelegt '+new Date(pl.ts).toLocaleDateString('de-DE')+(pl.von?' von '+escapeHtml(pl.von):''):'aus dem Abgleich')+((pl.alt||[]).length?' · '+agMz(pl.alt.length,'früherer Stand','frühere Stände'):'')+
+        (((PL.idx||{}).plaene||{})[pl.f]?' · '+agMz(Object.keys(PL.idx.plaene[pl.f].pos||{}).length,'Position','Positionen')+' gefunden':'')+'</div>'+
+      '<label class="plvw-l">Bereich <select onchange="plSetBereich('+i+',this.value)">'+opt(plBereich(pl))+'</select></label>'+
+      '<div class="plvw-k"><button class="agb" onclick="plWahl('+i+')">Neuen Stand ablegen</button><button class="agb" onclick="plEntf('+i+')">Entfernen</button></div></div>').join('')
+      :'<div class="agsum">Zu dieser Baustelle ist noch kein Installationsplan abgelegt.</div>')+
+    '<input id="plInp" type="file" accept=".pdf,application/pdf" style="display:none" onchange="plAblegen(this)">'+
+    '<div class="agdlg-s" id="plVwS">Die App sucht die Positionsnummern im Plan und schlägt den Bereich vor. Ein Plan kann auch für alle Bereiche gelten. Bei „Neuen Stand ablegen" sehen die Monteure den neuen Plan; der alte bleibt in SharePoint erhalten.</div>'+
+    '<div class="agdlg-k"><button class="agb" onclick="plVerwZu()">Schließen</button><button class="agb agb-p" onclick="plWahl(-1)">&#65291; Plan hinzufügen</button></div></div>';
+}
+function plVerwZu(){ const ov=document.getElementById('plVw'); if(ov) ov.remove(); }
+let PL_ZIEL=-1;
+function plWahl(i){ if(!navigator.onLine){ alert('Dafür muss die App online sein.'); return; } PL_ZIEL=i; const inp=document.getElementById('plInp'); if(inp){ inp.value=''; inp.click(); } }
+// Erste Änderung: aus den Plänen des Abgleichs wird eine eigene, bearbeitbare Liste
+function plEigen(p){ if(!Array.isArray(p.plaene)) p.plaene=plDatei(p).map(x=>({f:x.f, n:x.n})); return p.plaene; }
+async function plSichern(p){ const jetzt=new Date().toISOString(); p.stammEdit=jetzt; p.lastEdit=jetzt; await saveProjects(); }
+async function plAblegen(inp){
+  const file=inp.files && inp.files[0]; if(!file) return;
+  const p=agProj(PID), stat=document.getElementById('plVwS'); if(!p) return;
+  if(!/\.pdf$/i.test(file.name)){ alert('Pläne bitte als PDF.'); return; }
+  if(file.size>PL_MAX_MB*1048576){ alert('Der Plan ist '+(file.size/1048576).toFixed(1).replace('.',',')+' MB groß – höchstens '+PL_MAX_MB+' MB. Bitte die PDF verkleinern.'); return; }
+  if(stat) stat.textContent='Plan wird hochgeladen …';
+  try{
+    const f='plan-'+Date.now()+'.pdf', jetzt=new Date().toISOString();
+    await spUpload(agDir(PID)+f, file, 'application/pdf');
+    const liste=plEigen(p), neu={f, n:file.name, ts:jetzt, von:USER||''};
+    if(PL_ZIEL>=0 && liste[PL_ZIEL]){ const alt=liste[PL_ZIEL];
+      neu.b=plBereich(alt); neu.alt=[{f:alt.f, n:alt.n, ts:alt.ts||''}].concat(alt.alt||[]); liste[PL_ZIEL]=neu; }
+    else liste.push(neu);
+    await plSichern(p);
+    if(stat) stat.textContent='Plan wird eingelesen …';
+    await plIndexBauen();
+    showToast('✓ Plan abgelegt');
+  }catch(e){ alert('Der Plan konnte nicht abgelegt werden ('+((e&&e.message)||e)+').'); }
+  if(document.getElementById('plVw')) plVerw();
+  plNeu();
+}
+async function plSetBereich(i, b){
+  const p=agProj(PID); if(!p) return; const liste=plEigen(p); if(!liste[i]) return;
+  liste[i].b=b;
+  try{ await plSichern(p); }catch(e){ alert('Konnte nicht gespeichert werden ('+((e&&e.message)||e)+').'); return; }
+  plNeu(); plIndexBauen().then(()=>{ if(document.getElementById('plVw')) plVerw(); });
+}
+async function plEntf(i){
+  const p=agProj(PID); if(!p) return; const liste=plEigen(p); if(!liste[i]) return;
+  if(!confirm('Plan „'+(liste[i].n||liste[i].f)+'" aus der Baustelle entfernen?\n\nDie Datei bleibt in SharePoint liegen, die App zeigt sie nur nicht mehr an.')) return;
+  liste.splice(i,1);
+  try{ await plSichern(p); }catch(e){ alert('Konnte nicht gespeichert werden ('+((e&&e.message)||e)+').'); return; }
+  plVerw(); plNeu(); plIndexBauen();
 }
 
 // ── Kleinauftrag nachträglich (v194) ────────────────────────────────────────
