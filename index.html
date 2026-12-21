@@ -2483,6 +2483,7 @@ const CHANGELOG = [
     'Der Hinweis „Montage verschoben" erscheint nur noch, wenn der Beginn wirklich verschoben wurde – nicht mehr bei Baustellen mit mehreren Abschnitten oder wenn die Planung gerade nicht lesbar war.',
     'Neue Baustelle: Wer nacheinander zwei Projekte aus der Planung wählt, bekommt nicht mehr die Anschrift des ersten.',
     'Läuft für eine Baustelle schon ein Abgleich, wird er fortgesetzt statt ein zweiter gestartet.',
+    'Projekte aus der Montageplanung stehen überall mit der Kennung „.20" (z. B. „1032.20 Heilbronn …").',
     'Die Baustellenliste springt beim Nachladen der Planung nicht mehr nach oben; ohne Zugriff auf die Planung fragt die App nicht dauernd neu an.' ]},
   { v:201, titel:'Baustelle aus der Montageplanung übernehmen', punkte:[
     'Neue Baustelle: Oben „Aus der Montageplanung übernehmen" – Projekt wählen, Nummer, Ort, Objekt, Anschrift und Bauleiter sind ausgefüllt. Auftraggeber bitte noch eintragen.',
@@ -14372,6 +14373,9 @@ function mpProjKey(p){
   const n=String(p.name||''), kn=mpKey(n); if(!kn) return '';
   return (/^\s*\d{3,4}[.\-]\d\d(?!\d)/.test(n) || !/^(19|20)\d\d$/.test(kn))?kn:'';
 }
+// Anzeige mit der Kennung für Montageprojekte: „1032 Heilbronn …" aus der Planung wird „1032.20 Heilbronn …"
+function mpNr(e){ return String(e.key).padStart(4,'0')+'.20'; }
+function mpTitel(e){ return (mpNr(e)+' '+String(e.label||'').replace(/^\s*0*\d{3,4}(?:[.\-]\d\d)?(?!\d)[\s.\-–]*/,'')).trim(); }
 function mpNorm(s){ return String(s||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z]/g,''); }
 function mpHeute(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function mpTage(a,b){ return Math.round((Date.parse(b+'T12:00:00')-Date.parse(a+'T12:00:00'))/86400000); }
@@ -14471,7 +14475,7 @@ function mpHinweisHtml0(){
   return '<div style="width:100%;max-width:520px;margin-top:14px;background:#2b2618;border:1px dashed #6a5433;border-radius:10px;padding:10px 12px;box-sizing:border-box">'+
     '<div style="color:#f0d090;font-size:12.5px;font-weight:700;margin-bottom:4px">&#128197; In der Montageplanung, aber noch ohne Baustelle</div>'+
     l.slice(0,6).map(x=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#fff;padding:6px 0;border-top:1px solid #3a3424">'+
-      '<span>'+escapeHtml(x.e.label)+'<br><small style="color:#a8a8a8">'+escapeHtml(mpText(x.z))+'</small></span>'+
+      '<span>'+escapeHtml(mpTitel(x.e))+'<br><small style="color:#a8a8a8">'+escapeHtml(mpText(x.z))+'</small></span>'+
       '<button data-k="'+escapeHtml(x.e.key)+'" onclick="openImportWizard(this.dataset.k)" style="background:#b8860b;border:none;color:#fff;border-radius:16px;padding:6px 13px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap">Anlegen</button></div>').join('')+
     (l.length>6?'<div style="font-size:11.5px;color:#a8a8a8;padding-top:5px">und '+(l.length-6)+' weitere – unter „Neue Baustelle" wählbar</div>':'')+'</div>';
 }
@@ -14543,7 +14547,7 @@ function mpWahlRender(auf){
   const offen=auf===undefined?el.dataset.auf==='1':!!auf; el.dataset.auf=offen?'1':'';
   const gew=MP_WAHL && MP.rows?MP.rows.find(e=>e.key===MP_WAHL):null;
   const kopf='<div style="display:flex;align-items:center;gap:10px"><span style="flex:1;font-size:14px">&#128197; <b>Aus der Montageplanung übernehmen</b>'+
-    '<span style="display:block;color:#a8a8a8;font-size:11.5px;margin-top:2px">'+(gew?'Gewählt: '+escapeHtml(gew.label)+' – '+escapeHtml(mpText(mpZeit(gew))||'noch nicht eingeplant')
+    '<span style="display:block;color:#a8a8a8;font-size:11.5px;margin-top:2px">'+(gew?'Gewählt: '+escapeHtml(mpTitel(gew))+' – '+escapeHtml(mpText(mpZeit(gew))||'noch nicht eingeplant')
       :(MP.rows?'Nummer, Ort, Objekt, Anschrift und Bauleiter werden eingetragen.':(MP.fehler?'Die Montageplanung ist gerade nicht erreichbar – bitte von Hand ausfüllen.':'Montageplanung wird gelesen …')))+'</span></span>'+
     (MP.rows?'<button onclick="mpWahlRender('+(offen?'false':'true')+')" style="background:'+(offen?'transparent':'#b8860b')+';border:1px solid #b8860b;color:#fff;border-radius:16px;padding:7px 13px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap">'+(offen?'Schließen':(gew?'Ändern':'Projekt wählen'))+'</button>':'')+'</div>';
   if(!offen || !MP.rows){ el.innerHTML=kopf; return; }
@@ -14551,9 +14555,9 @@ function mpWahlRender(auf){
   const liste=MP.rows.map(e=>({e, z:mpZeit(e), da:!!da[e.key]})).filter(x=>!(x.z && x.z.vorbei))
     .sort((a,b)=>(a.da-b.da) || ((a.z&&a.z.start)||'9').localeCompare((b.z&&b.z.start)||'9'));
   el.innerHTML=kopf+'<input id="mpSuch" type="text" autocomplete="off" placeholder="🔍 Projekt suchen … (Nummer, Ort, Objekt)" oninput="mpWahlFilter(this.value)" style="width:100%;box-sizing:border-box;margin:10px 0 8px;padding:9px 11px;border-radius:8px;border:1px solid #6a5433;background:#3a3530;color:#fff;font-size:14px;font-family:inherit">'+
-    '<div id="mpWahlL" style="max-height:230px;overflow:auto">'+liste.map(x=>'<div class="mpw" data-k="'+escapeHtml(x.e.key)+'" data-t="'+escapeHtml((x.e.label+' '+x.e.ort+' '+x.e.name).toLowerCase())+'"'+
+    '<div id="mpWahlL" style="max-height:230px;overflow:auto">'+liste.map(x=>'<div class="mpw" data-k="'+escapeHtml(x.e.key)+'" data-t="'+escapeHtml((mpTitel(x.e)+' '+x.e.label+' '+x.e.ort+' '+x.e.name).toLowerCase())+'"'+
       (x.da?' style="opacity:.5;padding:7px 4px;border-top:1px solid #3a3424;font-size:13.5px"':' onclick="mpWaehlen(this.dataset.k)" style="cursor:pointer;padding:7px 4px;border-top:1px solid #3a3424;font-size:13.5px"')+'>'+
-      escapeHtml(x.e.label)+(x.da?' <span style="font-size:10.5px;border:1px solid #6c9a48;color:#a8d48a;border-radius:6px;padding:1px 6px">✓ schon angelegt</span>':'')+
+      escapeHtml(mpTitel(x.e))+(x.da?' <span style="font-size:10.5px;border:1px solid #6c9a48;color:#a8d48a;border-radius:6px;padding:1px 6px">✓ schon angelegt</span>':'')+
       '<span style="display:block;color:'+(x.z?'#8fbf8f':'#888')+';font-size:11.5px">'+escapeHtml(x.z?mpText(x.z):'noch nicht eingeplant')+(x.e.bl.length?' · Bauleiter: '+escapeHtml(x.e.bl.join(', ')):'')+'</span></div>').join('')+
     '</div><div id="mpWahlN" style="display:none;color:#a8a8a8;font-size:12.5px;padding:8px 4px">Kein Projekt gefunden – bitte von Hand ausfüllen.</div>';
 }
@@ -14572,12 +14576,12 @@ function mpWaehlen(key){
     if(v){ el.value=v; el.dataset.mp=v; el.style.borderColor='#6c9a48'; }
     else if(el.dataset.mp && el.value===el.dataset.mp){ el.value=''; el.dataset.mp=''; el.style.borderColor='#895500'; } };
   // Die Planung führt die Nummer ohne Endung; Montageprojekte tragen hier „.20" – bitte prüfen
-  set('impNummer', e.key.padStart(4,'0')+'.20');
+  set('impNummer', mpNr(e));
   let objekt=e.name, ort=e.ort;
   if(!objekt){ objekt=e.label.replace(/^\s*\d{3,4}\s*/,''); if(ort && objekt.toLowerCase().startsWith(ort.toLowerCase())) objekt=objekt.slice(ort.length).trim(); }
   set('impOrt', ort); set('impObjekt', objekt); set('impStrasse', e.strasse); set('impPlz', e.plz);
   const h=document.getElementById('mpWahlHin');
-  if(h) h.innerHTML='Übernommen aus der Montageplanung (grün umrandet). Die Endung „.20" der Projektnummer ist ergänzt – bitte prüfen.'+
+  if(h) h.innerHTML='Übernommen aus der Montageplanung (grün umrandet), Projektnummer mit der Kennung „.20".'+
     (e.bl.length?' Bauleiter: '+escapeHtml(mpBauleiter(e.bl).join(', '))+'.':'')+(!e.strasse||!e.plz?' Die Anschrift fehlt in der Planung.':'');
   if(typeof impArt==='function') impArt('spaeter');
   mpWahlRender(false);
