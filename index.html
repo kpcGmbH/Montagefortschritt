@@ -2184,7 +2184,7 @@ function buildPanels(){
     '<div class="cnotes" id="ALLGBODY"></div>';
   main.appendChild(allg);
   { const ab=document.createElement('div'); ab.id='AGBAN'; ab.innerHTML=agBannerHtml(); main.appendChild(ab); }   // v196
-  { const mb=document.createElement('div'); mb.id='MPBAN'; mb.innerHTML=mpBannerHtml(); main.appendChild(mb); MP_DA=PID; mpLaden().catch(()=>{}); mpPositionenDa(); }   // v201 · MP_DA: zu dieser Baustelle gehören die geladenen Positionen
+  { const mb=document.createElement('div'); mb.id='MPBAN'; mb.innerHTML=mpBannerHtml(); main.appendChild(mb); mpLaden().catch(()=>{}); mpPositionenDa(); }   // v201
   // Baustelle ohne Positionen (angelegt ohne Stückliste, z. B. für ein Abnahme-
   // protokoll): Stückliste hier nachtragbar. Der Anlage-Assistent legt IMMER eine
   // NEUE Baustelle an – ohne diesen Weg entstünde sonst ein zweites Projekt.
@@ -2477,8 +2477,11 @@ function startData(){
 // APP_VERSION bei jedem Release zusammen mit sw.js hochzählen und oben einen
 // CHANGELOG-Eintrag ergänzen. Es werden nur Punkte gezeigt, die neuer sind als
 // die zuletzt vom Nutzer gesehene Version.
-const APP_VERSION = 205;
+const APP_VERSION = 206;
 const CHANGELOG = [
+  { v:206, titel:'Kleine Korrekturen zur Montageplanung', punkte:[
+    'Die Erinnerung an die Stückliste bleibt auch dann erhalten, wenn beim Wechsel der Baustelle noch eine Änderung hochgeladen wird.',
+    'Auch aus der Planung übernommene Planungs- (.10) und Kundendienst-Projekte (.40) sperren das Montageprojekt mit derselben Nummer nicht mehr.' ]},
   { v:205, titel:'Korrekturen zur Montageplanung', punkte:[
     'Die Erinnerung an die Stückliste verschwindet nicht mehr, wenn man schnell von einer Baustelle mit Positionen in eine ohne wechselt.',
     'War die Montageplanung kurz nicht erreichbar, versucht die App es nach 30 Sekunden wieder (bisher erst nach 10 Minuten).',
@@ -13380,8 +13383,8 @@ async function selectProject(pid){
     ov.innerHTML='<div style="color:#d7c1ae;font-size:15px;margin-top:60px">Stückliste wird geladen …</div>';
   }
   try{
-    PID = pid;
-    DATA = await loadProjectLV(pid);
+    PID = pid; MP_DA = null;             // v206: bis die Positionen DIESER Baustelle geladen sind, gehört DATA noch zur vorigen
+    DATA = await loadProjectLV(pid); MP_DA = pid;
     ewVorladen(pid).catch(()=>{});        // Einweisungs-App offline-fähig machen (nicht blockierend)
     loadBautagebuch(pid).catch(()=>{});   // Bautagebuch der Baustelle nachladen (nicht blockierend)
     loadDicht(pid).then(()=>updDichtTasks()).catch(()=>{});   // Dichtigkeitsprotokolle nachladen (nicht blockierend)
@@ -14376,10 +14379,15 @@ const MP_DATUM=/^\d{4}-\d\d-\d\d/, MP_MERKT={};
 function mpKey(s){ const m=String(s||'').match(/^\s*0*(\d{3,4})(?!\d)/); return m?m[1]:''; }
 // Schlüssel einer Baustelle: gemerkte Verknüpfung, sonst die Projektnummer; der Name zählt nur ersatzweise
 // („0908.20 Berlin Upbeat") und nie, wenn er mit einer Jahreszahl beginnt („2027 Wartung …").
+// Planungs- (.10) oder Kundendienst-Projekt (.40)? Maßgeblich ist die Nummer, ersatzweise der Anfang des Namens.
+function mpNeben(p){
+  const kz=/^\s*0*\d{3,4}[.\-](10|40)(?!\d)/;
+  return !!p && (kz.test(String(p.nummer||'')) || (!mpKey(p.nummer) && kz.test(String(p.name||''))));
+}
 function mpProjKey(p){
   if(!p) return '';
   if(p.mpKey) return String(p.mpKey);
-  if(/[.\-](10|40)\s*$/.test(String(p.nummer||''))) return '';   // Planung/Kundendienst belegen das Montageprojekt nicht (außer ausdrücklich gewählt)
+  if(mpNeben(p)) return '';   // Planung/Kundendienst hängen nicht am Montageprojekt (außer ausdrücklich gewählt)
   const k=mpKey(p.nummer); if(k) return k;
   const n=String(p.name||''), kn=mpKey(n); if(!kn) return '';
   return (/^\s*\d{3,4}[.\-]\d\d(?!\d)/.test(n) || !/^(19|20)\d\d$/.test(kn))?kn:'';
@@ -14388,7 +14396,7 @@ function mpProjKey(p){
 // Kennung hinter der Projektnummer: .10 Planung · .20 Ausführung · .40 Kundendienst. Die Planung kennt die Projektart
 // nicht – vorgeschlagen wird nach dem Namen („… (Planung)", „Kundendienst/Wartung/Service"), sonst .20; beim Anlegen umstellbar.
 const MP_ARTEN=[['10','Planung'],['20','Ausführung'],['40','Kundendienst']];
-function mpArt(e){ const t=' '+String((e&&e.label)||'').replace(/[()\[\]\-–,:]/g,' ')+' '; return /\s(kundendienst|wartung)\s/i.test(t)?'40':/\splanung\s/i.test(t)?'10':'20'; }
+function mpArt(e){ const t=String((e&&e.label)||''), w=x=>new RegExp('(^|[^a-zäöüß])('+x+')(?![a-zäöüß])','i').test(t); return w('kundendienst|wartung')?'40':w('planung')?'10':'20'; }
 function mpNr(e, art){ return String(e.key).padStart(4,'0')+'.'+(art||mpArt(e)); }
 function mpTitel(e){ return (mpNr(e)+' '+String(e.label||'').replace(/^\s*0*\d{3,4}(?:[.\-]\d\d)?(?!\d)[\s.\-–]*/,'')).trim(); }
 function mpNorm(s){ return String(s||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z]/g,''); }
@@ -14453,6 +14461,7 @@ function mpText(z){
 // Erinnerung „Stückliste jetzt abgleichen": nur für Baustellen, deren Positionen bewusst später kommen
 function mpErinnerung(p){
   if(!p || !p.posSpaeter) return '';
+  if(mpNeben(p) && !mpEintrag(p)) return '';   // ohne Verknüpfung gibt es keinen Termin, an den erinnert werden könnte
   const z=mpZeit(mpEintrag(p));
   if(!z) return 'Stückliste fehlt noch – Montage ist noch nicht eingeplant';
   if(z.vorbei) return 'Stückliste fehlt noch';
@@ -14479,7 +14488,7 @@ function mpListeHtml0(p){
 // Eingeplant (läuft oder beginnt in den nächsten Wochen), aber noch keine Baustelle
 function mpOhneBaustelle(){
   if(!MP.rows) return [];
-  const da={}; PROJECTS.forEach(p=>{ const k=mpProjKey(p); if(k) da[k]=1; });
+  const da={}; PROJECTS.forEach(p=>{ const k=mpProjKey(p); if(k && !mpNeben(p)) da[k]=1; });   // .10/.40 sperren das Montageprojekt nicht
   return MP.rows.filter(e=>!da[e.key]).map(e=>({e, z:mpZeit(e)})).filter(x=>x.z && !x.z.vorbei && x.z.tage<=MP_HINWEIS_WOCHEN*7)
     .sort((a,b)=>a.z.start.localeCompare(b.z.start));
 }
@@ -14569,7 +14578,7 @@ function mpWahlRender(auf){
       :(MP.rows?'Nummer, Ort, Objekt, Anschrift und Bauleiter werden eingetragen.':(MP.fehler?'Die Montageplanung ist gerade nicht erreichbar – bitte von Hand ausfüllen.':'Montageplanung wird gelesen …')))+'</span></span>'+
     (MP.rows?'<button onclick="mpWahlRender('+(offen?'false':'true')+')" style="background:'+(offen?'transparent':'#b8860b')+';border:1px solid #b8860b;color:#fff;border-radius:16px;padding:7px 13px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap">'+(offen?'Schließen':(gew?'Ändern':'Projekt wählen'))+'</button>':'')+'</div>';
   if(!offen || !MP.rows){ el.innerHTML=kopf; return; }
-  const da={}; PROJECTS.forEach(p=>{ const k=mpProjKey(p); if(k) da[k]=1; });
+  const da={}; PROJECTS.forEach(p=>{ const k=mpProjKey(p); if(k && !mpNeben(p)) da[k]=1; });   // .10/.40 sperren das Montageprojekt nicht
   const liste=MP.rows.map(e=>({e, z:mpZeit(e), da:!!da[e.key]})).filter(x=>!(x.z && x.z.vorbei))
     .sort((a,b)=>(a.da-b.da) || ((a.z&&a.z.start)||'9').localeCompare((b.z&&b.z.start)||'9'));
   el.innerHTML=kopf+'<input id="mpSuch" type="text" autocomplete="off" placeholder="🔍 Projekt suchen … (Nummer, Ort, Objekt)" oninput="mpWahlFilter(this.value)" style="width:100%;box-sizing:border-box;margin:10px 0 8px;padding:9px 11px;border-radius:8px;border:1px solid #6a5433;background:#3a3530;color:#fff;font-size:14px;font-family:inherit">'+
