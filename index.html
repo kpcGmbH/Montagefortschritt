@@ -2184,7 +2184,7 @@ function buildPanels(){
     '<div class="cnotes" id="ALLGBODY"></div>';
   main.appendChild(allg);
   { const ab=document.createElement('div'); ab.id='AGBAN'; ab.innerHTML=agBannerHtml(); main.appendChild(ab); }   // v196
-  { const mb=document.createElement('div'); mb.id='MPBAN'; mb.innerHTML=mpBannerHtml(); main.appendChild(mb); mpLaden().catch(()=>{}); mpPositionenDa(); }   // v201
+  { const mb=document.createElement('div'); mb.id='MPBAN'; mb.innerHTML=mpBannerHtml(); main.appendChild(mb); MP_DA=PID; mpLaden().catch(()=>{}); mpPositionenDa(); }   // v201 · MP_DA: zu dieser Baustelle gehören die geladenen Positionen
   // Baustelle ohne Positionen (angelegt ohne Stückliste, z. B. für ein Abnahme-
   // protokoll): Stückliste hier nachtragbar. Der Anlage-Assistent legt IMMER eine
   // NEUE Baustelle an – ohne diesen Weg entstünde sonst ein zweites Projekt.
@@ -2477,8 +2477,13 @@ function startData(){
 // APP_VERSION bei jedem Release zusammen mit sw.js hochzählen und oben einen
 // CHANGELOG-Eintrag ergänzen. Es werden nur Punkte gezeigt, die neuer sind als
 // die zuletzt vom Nutzer gesehene Version.
-const APP_VERSION = 204;
+const APP_VERSION = 205;
 const CHANGELOG = [
+  { v:205, titel:'Korrekturen zur Montageplanung', punkte:[
+    'Die Erinnerung an die Stückliste verschwindet nicht mehr, wenn man schnell von einer Baustelle mit Positionen in eine ohne wechselt.',
+    'War die Montageplanung kurz nicht erreichbar, versucht die App es nach 30 Sekunden wieder (bisher erst nach 10 Minuten).',
+    'Die Kennung wird nur noch bei „Planung", „Wartung" oder „Kundendienst" als eigenem Wort vorgeschlagen – nicht mehr bei Namen wie „Compass Service GmbH".',
+    'Planungs- (.10) und Kundendienst-Projekte (.40) sperren das Montageprojekt mit derselben Nummer nicht mehr in der Auswahl.' ]},
   { v:204, titel:'Startseite aufgeräumt', punkte:[
     'Der Kasten „In der Montageplanung, aber noch ohne Baustelle" steht nicht mehr auf der Startseite. Die eingeplanten Projekte findest du weiter unter „Neue Baustelle" → „Aus der Montageplanung übernehmen".' ]},
   { v:203, titel:'Kennung der Projektnummer', punkte:[
@@ -13461,6 +13466,7 @@ function openImportWizard(mpKeyVor){
   // v201: Projekt aus der Montageplanung übernehmen
   MP_WAHL=''; mpWahlRender(false);
   const vor=(typeof mpKeyVor==='string')?mpKeyVor:'';
+  if(vor && MP.rows) mpWaehlen(vor);
   Promise.resolve(mpLaden()).then(()=>{ if(!document.getElementById('mpWahl')) return; mpWahlRender(); if(vor && !MP_WAHL) mpWaehlen(vor); }).catch(()=>{});
 }
 // ── Kleinauftrag: Geräte direkt eingeben (ab v179) ───────────────────────
@@ -14181,6 +14187,7 @@ async function plIndexEinmal(){
 }
 
 window.addEventListener('online', ()=>{ try{ if(PL.offen && PL.pid===PID) plLaden(); }catch(e){} });
+window.addEventListener('online', ()=>{ try{ MP.fehlBis=0; }catch(e){} });
 
 // ── Plan-Ansicht: ganzer Plan oder Stelle einer Position ─────────────────────
 function plOeffnen(f){ plAnsicht({f, pos:null, stellen:[], i:0}); }
@@ -14364,7 +14371,7 @@ async function plEntf(f){
 //                   p.mpStart    = Montagebeginn, zu dem die Stückliste als aktuell galt (für „Montage verschoben").
 const MP_SITE='/sites/Montageplanung', MP_DATEI='plan.json', MP_VORLAUF=14, MP_HINWEIS_WOCHEN=8, MP_VERSCHOBEN=14;
 const MP_MONTAGE={confirmed:1, preplanning:1, subcontractor:1};   // Balken-Arten, die als Montage zählen
-let MP={rows:null, ts:0, lauf:null, fehler:'', fehlTs:0};
+let MP={rows:null, ts:0, lauf:null, fehler:'', fehlBis:0}, MP_DA=null;
 const MP_DATUM=/^\d{4}-\d\d-\d\d/, MP_MERKT={};
 function mpKey(s){ const m=String(s||'').match(/^\s*0*(\d{3,4})(?!\d)/); return m?m[1]:''; }
 // Schlüssel einer Baustelle: gemerkte Verknüpfung, sonst die Projektnummer; der Name zählt nur ersatzweise
@@ -14372,6 +14379,7 @@ function mpKey(s){ const m=String(s||'').match(/^\s*0*(\d{3,4})(?!\d)/); return 
 function mpProjKey(p){
   if(!p) return '';
   if(p.mpKey) return String(p.mpKey);
+  if(/[.\-](10|40)\s*$/.test(String(p.nummer||''))) return '';   // Planung/Kundendienst belegen das Montageprojekt nicht (außer ausdrücklich gewählt)
   const k=mpKey(p.nummer); if(k) return k;
   const n=String(p.name||''), kn=mpKey(n); if(!kn) return '';
   return (/^\s*\d{3,4}[.\-]\d\d(?!\d)/.test(n) || !/^(19|20)\d\d$/.test(kn))?kn:'';
@@ -14380,7 +14388,7 @@ function mpProjKey(p){
 // Kennung hinter der Projektnummer: .10 Planung · .20 Ausführung · .40 Kundendienst. Die Planung kennt die Projektart
 // nicht – vorgeschlagen wird nach dem Namen („… (Planung)", „Kundendienst/Wartung/Service"), sonst .20; beim Anlegen umstellbar.
 const MP_ARTEN=[['10','Planung'],['20','Ausführung'],['40','Kundendienst']];
-function mpArt(e){ const t=String((e&&e.label)||'')+' '+String((e&&e.name)||''); return /kundendienst|wartung|service/i.test(t)?'40':/planung/i.test(t)?'10':'20'; }
+function mpArt(e){ const t=' '+String((e&&e.label)||'').replace(/[()\[\]\-–,:]/g,' ')+' '; return /\s(kundendienst|wartung)\s/i.test(t)?'40':/\splanung\s/i.test(t)?'10':'20'; }
 function mpNr(e, art){ return String(e.key).padStart(4,'0')+'.'+(art||mpArt(e)); }
 function mpTitel(e){ return (mpNr(e)+' '+String(e.label||'').replace(/^\s*0*\d{3,4}(?:[.\-]\d\d)?(?!\d)[\s.\-–]*/,'')).trim(); }
 function mpNorm(s){ return String(s||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z]/g,''); }
@@ -14412,16 +14420,16 @@ async function mpLaden(force){
   if(!navigator.onLine){ if(!MP.rows) MP.fehler='offline'; return; }
   if(!msalAccount) return;   // vor der Anmeldung gar nicht erst versuchen (sonst griffe gleich die Pause nach einem Fehler)
   // frisch gelesen -> 10 Minuten Ruhe; nach einem Fehler (z. B. kein Zugriff) ebenfalls, sonst fragt jedes Neuzeichnen erneut an
-  if(!force && ((MP.rows && Date.now()-MP.ts<10*60000) || Date.now()-MP.fehlTs<10*60000)) return;
+  if(!force && ((MP.rows && Date.now()-MP.ts<10*60000) || Date.now()<MP.fehlBis)) return;
   MP.lauf=(async()=>{
     try{
       let sid=localStorage.getItem('mp_site');
       if(!sid){ sid=(await (await graph('/sites/'+MS_CONFIG.spHost+':'+MP_SITE+'?$select=id')).json()).id; try{ localStorage.setItem('mp_site', sid); }catch(e){} }
       const plan=await (await graph('/sites/'+sid+'/drive/root:/'+MP_DATEI+':/content')).json();
-      MP.rows=mpVerdichten(plan); MP.ts=Date.now(); MP.fehler=''; MP.fehlTs=0;
+      MP.rows=mpVerdichten(plan); MP.ts=Date.now(); MP.fehler=''; MP.fehlBis=0;
       try{ localStorage.setItem('mp_cache', JSON.stringify({v:2, rows:MP.rows, ts:MP.ts})); }catch(e){}
       mpNeu();
-    }catch(e){ MP.fehler=String((e&&e.message)||e); MP.fehlTs=Date.now(); console.warn('Montageplanung lesen:', e); if(/Graph 40[34]/.test(MP.fehler)){ try{ localStorage.removeItem('mp_site'); }catch(_){} } try{ mpPositionenDa(); }catch(_){} }
+    }catch(e){ MP.fehler=String((e&&e.message)||e); MP.fehlBis=Date.now()+(/Graph 40[134]/.test(MP.fehler)?10*60000:30000); /* kein Zugriff: 10 Minuten Ruhe, Netzfehler: 30 Sekunden */ console.warn('Montageplanung lesen:', e); if(/Graph 40[34]/.test(MP.fehler)){ try{ localStorage.removeItem('mp_site'); }catch(_){} } try{ mpPositionenDa(true); }catch(_){} }
     finally{ MP.lauf=null; }
   })();
   return MP.lauf;
@@ -14496,7 +14504,7 @@ function mpNeu(){
       renderProjectPicker();
       const n=document.getElementById('projList'); if(n){ n.scrollTop=t; if(n.parentElement) n.parentElement.scrollTop=t2; }
     }
-    mpBannerNeu(); mpPositionenDa();
+    mpBannerNeu(); mpPositionenDa(true);
   }catch(e){}
 }
 // Hinweise in der geöffneten Baustelle
@@ -14522,10 +14530,11 @@ async function mpMerken(pid, werte, nurWenn){
     if(r && r.stammEdit && (!p.stammEdit || r.stammEdit>p.stammEdit)){ for(const k in r){ if(k!=='lastEdit') p[k]=r[k]; } }
     if(nurWenn && !nurWenn(p)) return false;
     const alt={}; Object.keys(werte).concat('stammEdit').forEach(k=>{ alt[k]=p[k]; });
-    Object.assign(p, werte); p.stammEdit=new Date().toISOString();
+    // Geht die Uhr dieses Geräts nach, gewönne sonst der Stand vom Server und die Änderung ginge still verloren
+    Object.assign(p, werte); p.stammEdit=new Date(Math.max(Date.now(), (Date.parse((r&&r.stammEdit)||'')||0)+1)).toISOString();
     try{ await saveProjects(); }
-    catch(e){ Object.keys(alt).forEach(k=>{ if(alt[k]===undefined) delete p[k]; else p[k]=alt[k]; }); throw e; }
-    return true;
+    catch(e){ Object.keys(alt).forEach(k=>{ if(alt[k]===undefined) delete p[k]; else p[k]=alt[k]; }); try{ await idbSet('projects','__list', PROJECTS); }catch(_){} throw e; }
+    return Object.keys(werte).every(k=>p[k]===werte[k]);
   } finally{ delete MP_MERKT[pid]; }
 }
 async function mpAktuell(){
@@ -14537,9 +14546,11 @@ async function mpAktuell(){
 // Sobald eine „später"-Baustelle Positionen hat: Merker löschen und den Montagebeginn festhalten.
 // Nur Bauleitung/Innendienst (sie tragen die Stückliste ein) und erst, wenn die Planung gelesen ist –
 // sonst stünde ein falscher Montagebeginn da und die App meldete später „verschoben".
-function mpPositionenDa(){
+function mpPositionenDa(ausLaden){
   const p=agProj(PID); if(!p || !p.posSpaeter || !DATA.length || !navigator.onLine || !darfLVAendern()) return;
-  if(!MP.rows && !MP.fehler) return;   // Planung wird noch gelesen: mpNeu ruft erneut auf
+  if(MP_DA!==PID) return;              // die Positionen im Speicher gehören noch zur vorher geöffneten Baustelle
+  if(MP.lauf && !ausLaden) return;     // Planung wird gerade gelesen: danach ruft mpLaden erneut auf
+  if(!MP.rows && !/Graph 40[34]/.test(MP.fehler||'')) return;   // ohne Planung nur, wenn dauerhaft kein Zugriff besteht
   const z=mpZeit(mpEintrag(p)), start=(z && !z.vorbei && z.start)||'';
   mpMerken(PID, {posSpaeter:false, mpStart:start}, x=>!!x.posSpaeter).then(mpBannerNeu).catch(e=>console.warn('Planung merken:',e));
 }
@@ -14603,8 +14614,8 @@ function mpArtRender(art){
 }
 function mpArtSetzen(art){
   const el=document.getElementById('impNummer'); if(!el) return;
-  const v=String(el.value||'').trim().replace(/[.\-]\d\d$/,''); if(!v) return;
-  el.value=v+'.'+art; el.dataset.mp=el.value;
+  const v=String(el.value||'').trim(), m=v.match(/^(\d{3,4})(?:[.\-]\d{1,2})?(?!\d)(.*)$/); if(!m) return;   // nur echte Projektnummern umstellen
+  el.value=m[1]+'.'+art+m[2]; el.dataset.mp=el.value;
   mpArtRender(art);
 }
 
@@ -14782,7 +14793,7 @@ async function confirmCreateProject(){
   if(mpE && mpE.bl.length) extra.bauleiter=mpBauleiter(mpE.bl);
   if(IMP_ART==='spaeter') extra.posSpaeter=true;
   else if((IMP_ART==='ki' || lv.length) && mpZ && !mpZ.vorbei && mpZ.start) extra.mpStart=mpZ.start;
-  if(mpE) extra.mpKey=mpE.key;   // Verknüpfung festhalten (bleibt, auch wenn die Nummer später angepasst wird)
+  if(mpE && MP_WAHL===mpE.key) extra.mpKey=mpE.key;   // nur die ausdrücklich gewählte Verknüpfung festhalten – nicht eine zufällig passende, von Hand getippte Nummer
   const act=document.getElementById('impActions');
   act.innerHTML='<div style="color:#d7c1ae">Baustelle wird angelegt …</div>';
   try{
