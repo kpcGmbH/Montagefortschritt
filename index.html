@@ -1255,7 +1255,7 @@ async function queueUpload(fname, blob, contentType, pos){
 async function removeQueuedFile(fname){
   if(!fname) return;
   // Während des Hochladens gelöscht: aus der Leisten-Zählung nehmen, sonst wartet sie ewig darauf (v192)
-  if(UPL_RUNDE && UPL_RUNDE.fnames.has(fname)){ UPL_RUNDE.fnames.delete(fname); UPL_RUNDE.n--; delete UPL_ST[fname]; uplBar(); }
+  uplVergiss(fname);
   await idbDel('outbox', 'file|'+fname);
   await idbDel('photos', fname);
   updSyncBadge();
@@ -1545,6 +1545,10 @@ async function flushOutbox(){
           // löschen hiesse: die App meldet „synchron", während der Eintrag an der
           // Position ins Leere zeigt und niemand es merkt. Also merken und
           // hinterher benennen.
+          // v195: Vom Nutzer inzwischen selbst gelöscht (✕ während des Hochladens)?
+          // Dann ist der Auftrag schon weg – das ist kein Verlust, also nicht melden.
+          if(!(await idbGet('outbox', e.key))) continue;
+          uplVergiss(e.val.fname);               // Leiste wartet sonst ewig auf diese Datei
           verloren.push({fname:e.val.fname, pos:e.val.pos||''});
           await idbDel('outbox', e.key);
           continue;
@@ -2400,8 +2404,12 @@ function startData(){
 // APP_VERSION bei jedem Release zusammen mit sw.js hochzählen und oben einen
 // CHANGELOG-Eintrag ergänzen. Es werden nur Punkte gezeigt, die neuer sind als
 // die zuletzt vom Nutzer gesehene Version.
-const APP_VERSION = 194;
+const APP_VERSION = 195;
 const CHANGELOG = [
+  { v:195, titel:'Fotos und Kleinauftrag: Korrekturen', punkte:[
+    'Wer die Baustelle wechselt, während noch Fotos gesichert werden, wartet jetzt kurz („Fotos werden noch gesichert …"). Vorher konnten die restlichen Fotos in der anderen Baustelle landen.',
+    'Ein Foto, das man während des Hochladens selbst löscht, löst keine Warnung „Datei nicht übertragen" mehr aus. Die Leiste unten bleibt nicht mehr hängen und lässt sich wegtippen.',
+    'Nach „Geräte direkt eingeben" zeigt das Gerät die neuen Positionen auch ohne Netz.' ]},
   { v:194, titel:'Kleinauftrag auch nachträglich', punkte:[
     'Eine Baustelle ohne Positionen (z. B. als „Ohne Positionen" angelegt) bekommt ihre Geräte jetzt über <b>„🔧 Geräte direkt eingeben"</b> – dieselbe Eingabe wie beim Neuanlegen eines Kleinauftrags, mit Leistungsvorschlag nach Gerätetyp.',
     'Es entsteht der Bereich „Lieferung" mit Position 1, 2, … Name, Anschrift, Zuständige, Restarbeiten und Fotos der Baustelle bleiben erhalten. Den Knopf sehen Bauleitung und Innendienst.' ]},
@@ -4628,6 +4636,7 @@ function uplStarte(files, ziel){
   const r=uplRunde();
   clearTimeout(UPL_HIDE_T);
   r.txt = ziel.art==='pos' ? posLabel(ziel.pos) : (ziel.txt||'');
+  ziel.pid=PID;   // v195: Baustelle festhalten – der Arbeiter legt nur in DIESE ab
   bilder.forEach(f=>{ UPL_JOBS.push({id:++UPL_ID, file:f, ziel:ziel, st:'wait'}); r.n++; });
   if(ziel.art==='pos') updFG(ziel.pos);       // Platzhalter sofort zeigen
   uplBar();
@@ -4645,7 +4654,11 @@ async function uplArbeiter(){
       // Der Oberfläche kurz Luft lassen (Kachel zeichnen), bevor das Verkleinern rechnet
       await new Promise(res=>setTimeout(res,30));
       let fname=null;
-      try{ fname = job.ziel.art==='etage' ? await uplEtage(job) : await uplPos(job); }
+      try{
+        // Zweite Sicherung zum Warten in selectProject: nie in eine andere Baustelle ablegen
+        if(job.ziel.pid!==PID) throw new Error('Baustelle wurde gewechselt');
+        fname = job.ziel.art==='etage' ? await uplEtage(job) : await uplPos(job);
+      }
       catch(e){ console.warn('Foto speichern fehlgeschlagen:', (e&&e.message)||e); }
       UPL_JOBS.shift();
       const r=uplRunde();
@@ -4726,7 +4739,7 @@ function uplKachel(fname){
 }
 // Platzhalter für noch nicht abgelegte Fotos einer Position (in updFG angehängt)
 function uplPlatzhalter(pos){
-  return UPL_JOBS.filter(j=>j.ziel.art==='pos' && j.ziel.pos===pos).map(j=>
+  return UPL_JOBS.filter(j=>j.ziel.art==='pos' && j.ziel.pos===pos && j.ziel.pid===PID).map(j=>
     '<div class="fth-wrap"><div class="fth upl-ph '+(j.st==='prep'?'prep':'')+'">'+(j.st==='prep'?'wird<br>vorbereitet':'wartet')+'</div></div>').join('');
 }
 // Leiste unten: Zähler + Balken; grün wenn fertig, braun ohne Netz
@@ -4775,10 +4788,18 @@ function uplBar(){
   clearTimeout(UPL_HIDE_T);
   if(kl==='fertig') UPL_HIDE_T=setTimeout(uplRundeEnde, 4000);
 }
+// Datei aus der Leisten-Zählung nehmen (gelöscht oder lokale Kopie verloren)
+function uplVergiss(fname){
+  if(!UPL_RUNDE || !UPL_RUNDE.fnames.has(fname)) return;
+  UPL_RUNDE.fnames.delete(fname); UPL_RUNDE.n--; delete UPL_ST[fname]; uplBar();
+}
 function uplBarZu(){
   const el=document.getElementById('uplBar'); if(el) el.style.display='none';
   // Fertige Runde abschließen; eine laufende läuft weiter (Leiste kommt beim nächsten Schritt wieder)
-  if(!UPL_JOBS.length && UPL_RUNDE && [...UPL_RUNDE.fnames].every(f=>UPL_ST[f]==='ok')) uplRundeEnde();
+  // v195: Auch eine Runde beenden, die nur noch auf die Übertragung wartet – sonst kam
+  // die Leiste bei einem dauerhaft hängenden Foto alle 30 s wieder. Der Stand steht
+  // weiter oben in der Statusanzeige („… wird synchronisiert" / „nicht übertragen").
+  if(!UPL_JOBS.length && !UPL_LAEUFT && UPL_RUNDE && (!_flushing || [...UPL_RUNDE.fnames].every(f=>UPL_ST[f]==='ok'))) uplRundeEnde();
 }
 function uplRundeEnde(){
   clearTimeout(UPL_HIDE_T);
@@ -13218,6 +13239,14 @@ async function renameProject(pid, ev){
 async function selectProject(pid){
   const ov=ensureProjOverlay();
   ov.innerHTML='<div style="color:#d7c1ae;font-size:15px;margin-top:60px">Stückliste wird geladen …</div>';
+  // v195: Liegen noch Fotos in der Ablage-Warteschlange (uplArbeiter), erst fertig sichern.
+  // Der Arbeiter liest Ordner und Positionsdaten der GEÖFFNETEN Baustelle – nach dem
+  // Wechsel landeten die restlichen Fotos sonst in der neuen Baustelle.
+  if(pid!==PID && (UPL_JOBS.length || UPL_LAEUFT)){
+    ov.innerHTML='<div style="color:#d7c1ae;font-size:15px;margin-top:60px">Fotos werden noch gesichert …</div>';
+    for(let k=0; k<600 && (UPL_JOBS.length || UPL_LAEUFT); k++) await new Promise(r=>setTimeout(r,150));
+    ov.innerHTML='<div style="color:#d7c1ae;font-size:15px;margin-top:60px">Stückliste wird geladen …</div>';
+  }
   try{
     PID = pid;
     DATA = await loadProjectLV(pid);
@@ -13410,6 +13439,7 @@ async function kleinNachSpeichern(){
       return;
     }
     await spUploadText('LV_'+pid+'.json', JSON.stringify(lv));
+    try{ await idbSet('lv', pid, lv); }catch(e){}   // v195: Offline-Kopie mitziehen, sonst zeigt dieses Gerät ohne Netz wieder „keine Positionen"
   }catch(e){
     fertig();
     console.warn('Kleinauftrag nachtragen:', e);
