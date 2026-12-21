@@ -2477,13 +2477,14 @@ function startData(){
 // APP_VERSION bei jedem Release zusammen mit sw.js hochzählen und oben einen
 // CHANGELOG-Eintrag ergänzen. Es werden nur Punkte gezeigt, die neuer sind als
 // die zuletzt vom Nutzer gesehene Version.
-const APP_VERSION = 202;
+const APP_VERSION = 203;
 const CHANGELOG = [
+  { v:203, titel:'Kennung der Projektnummer', punkte:[
+    'Neue Baustelle aus der Montageplanung: Die Kennung hinter der Projektnummer lässt sich umstellen – .10 Planung, .20 Ausführung, .40 Kundendienst. Vorgeschlagen wird .20, bei „Planung" oder „Wartung/Kundendienst" im Projektnamen die passende.' ]},
   { v:202, titel:'Korrekturen zur Montageplanung', punkte:[
     'Der Hinweis „Montage verschoben" erscheint nur noch, wenn der Beginn wirklich verschoben wurde – nicht mehr bei Baustellen mit mehreren Abschnitten oder wenn die Planung gerade nicht lesbar war.',
     'Neue Baustelle: Wer nacheinander zwei Projekte aus der Planung wählt, bekommt nicht mehr die Anschrift des ersten.',
     'Läuft für eine Baustelle schon ein Abgleich, wird er fortgesetzt statt ein zweiter gestartet.',
-    'Projekte aus der Montageplanung stehen mit Kennung da (z. B. „1032.20 Heilbronn …"). Beim Anlegen lässt sie sich umstellen: .10 Planung, .20 Ausführung, .40 Kundendienst.',
     'Die Baustellenliste springt beim Nachladen der Planung nicht mehr nach oben; ohne Zugriff auf die Planung fragt die App nicht dauernd neu an.' ]},
   { v:201, titel:'Baustelle aus der Montageplanung übernehmen', punkte:[
     'Neue Baustelle: Oben „Aus der Montageplanung übernehmen" – Projekt wählen, Nummer, Ort, Objekt, Anschrift und Bauleiter sind ausgefüllt. Auftraggeber bitte noch eintragen.',
