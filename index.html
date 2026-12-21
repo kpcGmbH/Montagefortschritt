@@ -557,7 +557,7 @@ body.lvadm .bhdr .lvonly{display:inline-block !important;}
 .lvhint{margin:14px;padding:16px 18px;border:1px dashed var(--line);border-radius:10px;background:var(--surface2);text-align:center;}
 .lvhint-t{font-size:14px;font-weight:700;color:var(--text);margin-bottom:5px;}
 .lvhint-s{font-size:12px;color:var(--accent2);line-height:1.5;max-width:460px;margin:0 auto 12px;}
-.lvhint-b{background:var(--braun);color:#fff;border:none;border-radius:20px;padding:9px 18px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}
+.lvhint-b{background:var(--braun);color:#fff;border:none;border-radius:20px;padding:9px 18px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin:4px;}
 .lvhint-m{font-size:12px;margin-top:10px;min-height:16px;}
 .dtcard{border:1px solid #2f6f8f;border-radius:10px;margin-top:4px;cursor:pointer;
   background:rgba(47,111,143,.07);-webkit-tap-highlight-color:transparent;}
@@ -2123,13 +2123,16 @@ function buildPanels(){
     hint.className='lvhint';
     hint.innerHTML='<div class="lvhint-t">Diese Baustelle hat noch keine Stückliste.</div>'+
       '<div class="lvhint-s">Allgemeine Restarbeiten lassen sich oben trotzdem erfassen. '+
-      'Für Positionen (Geräte, Status, Fotos je Gerät) die Stückliste nachtragen.</div>'+
+      'Für Positionen (Geräte, Status, Fotos je Gerät) die Stückliste nachtragen – '+
+      'oder bei einem Kleinauftrag die Geräte direkt eingeben.</div>'+
+      // v194: Kleinauftrag auch nachträglich (Baustelle als „Ohne Positionen" angelegt)
+      '<button class="lvhint-b lvonly" style="background:#b8860b" onclick="kleinNachOpen()">&#128295; Geräte direkt eingeben</button>'+
       '<input id="lvNachInp" type="file" accept=".xlsx,.xlsm,.xls,.csv,.pdf" style="display:none" onchange="lvNachtragen(this.files[0])">'+
       '<button class="lvhint-b" onclick="document.getElementById(\'lvNachInp\').click()">&#128193; St&uuml;ckliste nachtragen</button>'+
       // Ohne Datei ging es bisher gar nicht weiter: „＋ Position ergänzen" hängt an
       // einer Anlage, und die gibt es hier noch nicht. Für kleine Baustellen
       // (Abnahme, Serviceauftrag) deshalb der Weg von Hand.
-      '<button class="lvhint-b lvonly" style="background:transparent;color:var(--braun);border:1px solid var(--line);margin-left:8px" onclick="openEtageNeu()">&#65291; Etage von Hand anlegen</button>'+
+      '<button class="lvhint-b lvonly" style="background:transparent;color:var(--braun);border:1px solid var(--line)" onclick="openEtageNeu()">&#65291; Etage von Hand anlegen</button>'+
       '<div class="lvhint-m" id="lvNachStat"></div>';
     main.appendChild(hint);
   }
@@ -2397,8 +2400,11 @@ function startData(){
 // APP_VERSION bei jedem Release zusammen mit sw.js hochzählen und oben einen
 // CHANGELOG-Eintrag ergänzen. Es werden nur Punkte gezeigt, die neuer sind als
 // die zuletzt vom Nutzer gesehene Version.
-const APP_VERSION = 193;
+const APP_VERSION = 194;
 const CHANGELOG = [
+  { v:194, titel:'Kleinauftrag auch nachträglich', punkte:[
+    'Eine Baustelle ohne Positionen (z. B. als „Ohne Positionen" angelegt) bekommt ihre Geräte jetzt über <b>„🔧 Geräte direkt eingeben"</b> – dieselbe Eingabe wie beim Neuanlegen eines Kleinauftrags, mit Leistungsvorschlag nach Gerätetyp.',
+    'Es entsteht der Bereich „Lieferung" mit Position 1, 2, … Name, Anschrift, Zuständige, Restarbeiten und Fotos der Baustelle bleiben erhalten. Den Knopf sehen Bauleitung und Innendienst.' ]},
   { v:193, titel:'Büro / Innendienst erweitert', punkte:[
     'Carolin Wahl und Emilia Morano stehen jetzt bei den Zuständigen unter „Büro / Innendienst" zur Auswahl.' ]},
   { v:192, titel:'Mehrere Fotos ohne Warten', punkte:[
@@ -13291,7 +13297,7 @@ function openImportWizard(){
       '<button onclick="confirmCreateProject()" style="background:#3a7a3a;color:#fff;border:none;border-radius:8px;padding:12px 24px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit">Baustelle anlegen</button>'+
     '</div></div>';
   PENDING_LV=null;
-  IMP_ART='lv'; KLEIN=[{bez:'',menge:'1',fab:'',typ:'',gew:null}];
+  IMP_ART='lv'; KLEIN=[{bez:'',menge:'1',fab:'',typ:'',gew:null}]; KLEIN_ZIEL='impArtKlein';
   impArtRender();
 }
 // ── Kleinauftrag: Geräte direkt eingeben (ab v179) ───────────────────────
@@ -13332,8 +13338,9 @@ function kleinGewHTML(i){
   return [['M','Montage'],['S','Sanitär'],['E','Elektro'],['PA','Potentialausgleich'],['NU','Nachunternehmer']].map(([c,l])=>{ const an=gew.indexOf(c)>=0;
     return '<span onclick="kleinGew('+i+',\''+c+'\')" style="display:inline-block;border:1px solid '+(an?'#b8860b;background:#b8860b;font-weight:700':'#6a5433')+';border-radius:12px;padding:3px 10px;font-size:12px;margin:4px 4px 0 0;cursor:pointer">'+l+'</span>'; }).join('');
 }
+let KLEIN_ZIEL='impArtKlein';   // v194: dieselbe Eingabe auch im Dialog „Geräte direkt eingeben"
 function kleinRender(){
-  const kl=document.getElementById('impArtKlein'); if(!kl) return;
+  const kl=document.getElementById(KLEIN_ZIEL); if(!kl) return;
   const inp='width:100%;padding:9px 10px;border-radius:8px;border:1px solid #895500;background:#3a3530;color:#fff;font-size:15px;font-family:inherit;box-sizing:border-box';
   const lab='display:block;font-size:12px;color:#a8a8a8;margin:6px 0 4px';
   kl.innerHTML=KLEIN.map((k,i)=>'<div style="border:1px solid #4a423a;border-radius:10px;padding:8px 10px;margin-bottom:8px">'+
@@ -13354,6 +13361,68 @@ function kleinLV(){
   const items=KLEIN.filter(k=>String(k.bez||'').trim()).map((k,i)=>({pos:String(i+1), menge:String(k.menge||'1').trim()||'1', einh:'St',
     bez:k.bez.trim(), fabrikat:String(k.fab||'').trim(), typ:String(k.typ||'').trim(), gew:(k.gew||kleinGewAuto(k.bez)).slice()}));
   return items.length ? [{pos:'1.', label:'Lieferung', bez:'Lieferung', subsections:[{pos:'1.0.', bez:'Geräte', items}]}] : [];
+}
+// ── Kleinauftrag nachträglich (v194) ────────────────────────────────────────
+// Eine Baustelle ohne Positionen (angelegt als „Ohne Positionen", oder die Stückliste
+// kam nie) bekommt ihre Geräte über dieselbe Eingabe wie beim Neuanlegen eines
+// Kleinauftrags. Stammdaten, Zuständige, allgemeine Restarbeiten und Etagenfotos
+// bleiben unberührt – geschrieben wird nur LV_<pid>.json. Rechte wie „＋ Position
+// ergänzen" (Bauleitung + Innendienst).
+function kleinNachOpen(){
+  if(!darfLVAendern()) return lvGesperrt();
+  if(DATA.length){ alert('Diese Baustelle hat bereits Positionen.\n\nWeitere Geräte bitte über „＋ Position ergänzen" aufnehmen.'); return; }
+  KLEIN=[{bez:'',menge:'1',fab:'',typ:'',gew:null}];
+  KLEIN_ZIEL='klNachGer';
+  const p=(PROJECTS||[]).find(x=>x.pid===PID)||{};
+  let ov=document.getElementById('klNachOv');
+  if(!ov){ ov=document.createElement('div'); ov.id='klNachOv'; ov.style.cssText='position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:20px 12px;overflow:auto;'; document.body.appendChild(ov); }
+  ov.innerHTML='<div style="background:#2b2b2b;border-radius:14px;padding:18px;max-width:520px;width:100%;color:#fff;font-family:inherit;box-shadow:0 10px 40px rgba(0,0,0,.5);margin:auto 0">'+
+    '<div style="font-size:17px;font-weight:700">&#128295; Geräte eingeben</div>'+
+    '<div style="font-size:12px;color:#a8a8a8;margin:3px 0 12px;line-height:1.45">'+escapeHtml(p.name||PID)+' · Name, Anschrift, Zuständige und schon erfasste Restarbeiten bleiben, wie sie sind.</div>'+
+    '<div id="klNachGer"></div>'+
+    '<div style="display:flex;gap:10px;margin-top:14px">'+
+      '<button type="button" onclick="kleinNachZu()" style="flex:1;background:none;border:1px solid #555;color:#ccc;border-radius:10px;padding:12px;font-size:14px;cursor:pointer;font-family:inherit">Abbrechen</button>'+
+      '<button type="button" id="klNachOk" onclick="kleinNachSpeichern()" style="flex:1;background:#3a7a3a;border:none;color:#fff;border-radius:10px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">&#10003; Geräte übernehmen</button>'+
+    '</div></div>';
+  kleinRender();
+  setTimeout(()=>{ const el=ov.querySelector('#klNachGer input'); if(el) el.focus(); }, 40);
+}
+function kleinNachZu(){ const ov=document.getElementById('klNachOv'); if(ov) ov.remove(); KLEIN_ZIEL='impArtKlein'; }
+async function kleinNachSpeichern(){
+  if(!darfLVAendern()) return lvGesperrt();
+  const ohne=KLEIN.findIndex(k=>!String(k.bez||'').trim() && (String(k.fab||'').trim() || String(k.typ||'').trim()));
+  if(ohne>=0){ alert('Bei Gerät '+(ohne+1)+' fehlt die Bezeichnung (z. B. „Kombidämpfer").'); return; }
+  const lv=kleinLV();
+  if(!lv.length){ alert('Bitte mindestens ein Gerät eingeben (Bezeichnung).'); return; }
+  if(!lvOnline()) return;
+  const btn=document.getElementById('klNachOk'); if(btn){ btn.disabled=true; btn.textContent='Wird gespeichert …'; }
+  const fertig=()=>{ if(btn){ btn.disabled=false; btn.innerHTML='&#10003; Geräte übernehmen'; } };
+  const pid=PID;
+  try{
+    // Frisch vom Server prüfen: hat inzwischen jemand eine Stückliste eingelesen oder
+    // eine Etage angelegt, würde sie hier überschrieben. Dann abbrechen, nichts ändern.
+    const txt=await spTryDownloadTextStrict('LV_'+pid+'.json');
+    let server=[]; try{ server=txt?JSON.parse(txt):[]; }catch(e){ server=null; }
+    if(!Array.isArray(server) || server.length){
+      kleinNachZu();
+      alert('Diese Baustelle hat inzwischen schon eine Stückliste (ein Kollege war schneller).\n\nEs wurde nichts geändert. Die App lädt die Baustelle neu.');
+      await selectProject(pid);
+      return;
+    }
+    await spUploadText('LV_'+pid+'.json', JSON.stringify(lv));
+  }catch(e){
+    fertig();
+    console.warn('Kleinauftrag nachtragen:', e);
+    alert('Die Geräte konnten nicht gespeichert werden ('+((e&&e.message)||e)+').\n\nDeine Eingaben bleiben stehen – bitte gleich noch einmal versuchen.');
+    return;
+  }
+  if(PID!==pid) return;                      // inzwischen andere Baustelle geöffnet
+  const n=lv[0].subsections[0].items.length;
+  DATA.length=0; lv.forEach(sec=>DATA.push(sec));
+  kleinNachZu();
+  try{ touchProject(pid); }catch(e){}
+  buildTabs(); buildPanels(); restoreUI(); applyF();
+  showToast('✓ '+n+' Gerät'+(n>1?'e':'')+' übernommen');
 }
 async function handleImportFile(file){
   if(!file) return;
