@@ -2483,7 +2483,7 @@ const CHANGELOG = [
     'Der Hinweis „Montage verschoben" erscheint nur noch, wenn der Beginn wirklich verschoben wurde – nicht mehr bei Baustellen mit mehreren Abschnitten oder wenn die Planung gerade nicht lesbar war.',
     'Neue Baustelle: Wer nacheinander zwei Projekte aus der Planung wählt, bekommt nicht mehr die Anschrift des ersten.',
     'Läuft für eine Baustelle schon ein Abgleich, wird er fortgesetzt statt ein zweiter gestartet.',
-    'Projekte aus der Montageplanung stehen überall mit der Kennung „.20" (z. B. „1032.20 Heilbronn …").',
+    'Projekte aus der Montageplanung stehen mit Kennung da (z. B. „1032.20 Heilbronn …"). Beim Anlegen lässt sie sich umstellen: .10 Planung, .20 Ausführung, .40 Kundendienst.',
     'Die Baustellenliste springt beim Nachladen der Planung nicht mehr nach oben; ohne Zugriff auf die Planung fragt die App nicht dauernd neu an.' ]},
   { v:201, titel:'Baustelle aus der Montageplanung übernehmen', punkte:[
     'Neue Baustelle: Oben „Aus der Montageplanung übernehmen" – Projekt wählen, Nummer, Ort, Objekt, Anschrift und Bauleiter sind ausgefüllt. Auftraggeber bitte noch eintragen.',
@@ -14374,7 +14374,11 @@ function mpProjKey(p){
   return (/^\s*\d{3,4}[.\-]\d\d(?!\d)/.test(n) || !/^(19|20)\d\d$/.test(kn))?kn:'';
 }
 // Anzeige mit der Kennung für Montageprojekte: „1032 Heilbronn …" aus der Planung wird „1032.20 Heilbronn …"
-function mpNr(e){ return String(e.key).padStart(4,'0')+'.20'; }
+// Kennung hinter der Projektnummer: .10 Planung · .20 Ausführung · .40 Kundendienst. Die Planung kennt die Projektart
+// nicht – vorgeschlagen wird nach dem Namen („… (Planung)", „Kundendienst/Wartung/Service"), sonst .20; beim Anlegen umstellbar.
+const MP_ARTEN=[['10','Planung'],['20','Ausführung'],['40','Kundendienst']];
+function mpArt(e){ const t=String((e&&e.label)||'')+' '+String((e&&e.name)||''); return /kundendienst|wartung|service/i.test(t)?'40':/planung/i.test(t)?'10':'20'; }
+function mpNr(e, art){ return String(e.key).padStart(4,'0')+'.'+(art||mpArt(e)); }
 function mpTitel(e){ return (mpNr(e)+' '+String(e.label||'').replace(/^\s*0*\d{3,4}(?:[.\-]\d\d)?(?!\d)[\s.\-–]*/,'')).trim(); }
 function mpNorm(s){ return String(s||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z]/g,''); }
 function mpHeute(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -14581,10 +14585,24 @@ function mpWaehlen(key){
   if(!objekt){ objekt=e.label.replace(/^\s*\d{3,4}\s*/,''); if(ort && objekt.toLowerCase().startsWith(ort.toLowerCase())) objekt=objekt.slice(ort.length).trim(); }
   set('impOrt', ort); set('impObjekt', objekt); set('impStrasse', e.strasse); set('impPlz', e.plz);
   const h=document.getElementById('mpWahlHin');
-  if(h) h.innerHTML='Übernommen aus der Montageplanung (grün umrandet), Projektnummer mit der Kennung „.20".'+
-    (e.bl.length?' Bauleiter: '+escapeHtml(mpBauleiter(e.bl).join(', '))+'.':'')+(!e.strasse||!e.plz?' Die Anschrift fehlt in der Planung.':'');
+  if(h) h.innerHTML='Übernommen aus der Montageplanung (grün umrandet).'+
+    (e.bl.length?' Bauleiter: '+escapeHtml(mpBauleiter(e.bl).join(', '))+'.':'')+(!e.strasse||!e.plz?' Die Anschrift fehlt in der Planung.':'')+'<div id="mpArtW" style="margin-top:7px"></div>';
+  mpArtRender(mpArt(e));
   if(typeof impArt==='function') impArt('spaeter');
   mpWahlRender(false);
+}
+
+// Kennung im Assistenten umstellen (.10 / .20 / .40)
+function mpArtRender(art){
+  const w=document.getElementById('mpArtW'); if(!w) return;
+  w.innerHTML='<span style="color:#a8a8a8">Kennung der Projektnummer: </span>'+MP_ARTEN.map(a=>'<button type="button" onclick="mpArtSetzen(\''+a[0]+'\')" style="margin:0 5px 4px 0;border-radius:14px;padding:4px 11px;font-size:12px;font-family:inherit;cursor:pointer;border:1px solid '+
+    (a[0]===art?'#b8860b;background:#b8860b;color:#fff;font-weight:700':'#6a5433;background:transparent;color:#d7c1ae')+'">.'+a[0]+' '+a[1]+'</button>').join('');
+}
+function mpArtSetzen(art){
+  const el=document.getElementById('impNummer'); if(!el) return;
+  const v=String(el.value||'').trim().replace(/[.\-]\d\d$/,''); if(!v) return;
+  el.value=v+'.'+art; el.dataset.mp=el.value;
+  mpArtRender(art);
 }
 
 // ── Stückliste später: Abgleich in einer bestehenden Baustelle ohne Positionen starten ──
