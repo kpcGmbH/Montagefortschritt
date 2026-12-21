@@ -2,7 +2,7 @@
 // Cacht die App-Shell + CDN-Bibliotheken (cache-first), damit die App offline startet.
 // Microsoft Graph / Login / SharePoint werden NIE gecacht (network-only) – Daten und
 // Tokens laufen ausschließlich live. Bei jeder Veröffentlichung CACHE-Version erhöhen.
-const CACHE = 'kpc-montage-v221';
+const CACHE = 'kpc-montage-v222';
 
 const SHELL = [
   './',
@@ -41,7 +41,8 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)));
+    // kpc-plaene = offline gespeicherte Installationspläne, bleiben über Updates erhalten
+    await Promise.all(keys.filter(k => k !== CACHE && k !== 'kpc-plaene').map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });

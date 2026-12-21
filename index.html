@@ -2328,7 +2328,7 @@ function buildPanels(){
   dtb.className='rasec dtsec'; dtb.id='DT_bottom';
   main.appendChild(dtb);
   const dk=document.createElement('div'); dk.id='DOKU'; main.appendChild(dk);
-  try{ if(PL.pid!==PID) plLaden(); else plNeu(); }catch(e){}   // v199: Planleisten und „Im Plan"-Knöpfe
+  try{ if(PL.pid!==PID) plLaden(); else { plNeu(); plPruef(); } }catch(e){}   // v199: Planleisten und „Im Plan"-Knöpfe
   updGewerkSwitcher();
   updAllgSection();   // Sammel-Balken für allgemeine Restarbeiten füllen
   syncPanels();       // sichtbar machen, was zum aktiven Tab gehört (auch „Alle")
@@ -2475,8 +2475,14 @@ function startData(){
 // APP_VERSION bei jedem Release zusammen mit sw.js hochzählen und oben einen
 // CHANGELOG-Eintrag ergänzen. Es werden nur Punkte gezeigt, die neuer sind als
 // die zuletzt vom Nutzer gesehene Version.
-const APP_VERSION = 199;
+const APP_VERSION = 200;
 const CHANGELOG = [
+  { v:200, titel:'Korrekturen zu Plänen und Abgleich', punkte:[
+    'Einmal geöffnete Pläne bleiben jetzt auch nach einem App-Update ohne Netz verfügbar.',
+    'Ein eben abgelegter Plan bekommt seine „Im Plan"-Knöpfe sofort, auch wenn die App gerade noch einen anderen Plan einliest.',
+    'Wurde die Baustelle ohne Netz geöffnet, erscheinen die „Im Plan"-Knöpfe, sobald wieder Netz da ist. Neu ergänzte Positionen werden im Plan nachgesucht.',
+    'Abgleich mit Claude: Bei kurzem Netzausfall wird das fertige Ergebnis beim nächsten Versuch abgeholt, statt neu zu rechnen.',
+    'Plan ablegen und Abgleich starten holen vorher den aktuellen Stand der Baustelle – Änderungen von Kollegen gehen nicht mehr verloren.' ]},
   { v:199, titel:'Installationsplan je Bereich und „Im Plan zeigen"', punkte:[
     'In jedem Bereich steht oben der Installationsplan – „Öffnen" zeigt den ganzen Plan. Mit zwei Fingern vergrößern.',
     'Neuer Knopf „📐 Im Plan" an der Position: Die App springt zur Stelle im Plan. Rot umrandet ist das Textfeld mit den Anschlüssen, rot eingekreist das Gerät, auf das es zeigt.',
@@ -13640,13 +13646,13 @@ async function agAbholen(id, seit){
     if(r){
       const d=r.d||{};
       if(r.status===200 && d.stand==='fertig' && d.ergebnis) return d.ergebnis;
-      if(r.status===200 && d.stand==='fehler') throw new Error(d.fehler||'Der Abgleich ist fehlgeschlagen.');
+      if(r.status===200 && d.stand==='fehler'){ const e=new Error(d.fehler||'Der Abgleich ist fehlgeschlagen.'); e.weg=true; throw e; }
       if(r.status===404){ const e=new Error('Der Server kennt diesen Abgleich nicht mehr.'); e.neu=true; throw e; }
       if(r.status===401) throw new Error((d&&d.fehler)||'Nicht angemeldet.');
       if(r.status===200) aus=0;
       else if(++aus>=8){ const e=new Error('Der Server meldet einen Fehler ('+r.status+').'); e.netz=true; throw e; }
     }
-    if(Date.now()-seit > AG_MAX_MIN*60000) throw new Error('Der Abgleich dauert ungewöhnlich lange (über '+AG_MAX_MIN+' Minuten) und wurde aufgegeben.');
+    if(Date.now()-seit > AG_MAX_MIN*60000){ const e=new Error('Der Abgleich dauert ungewöhnlich lange (über '+AG_MAX_MIN+' Minuten) und wurde aufgegeben.'); e.weg=true; throw e; }
     await new Promise(ok=>setTimeout(ok,5000));
   }
 }
@@ -13671,6 +13677,15 @@ function agErgPruef(d){
   return d;
 }
 // Hat die Baustelle schon Positionen? Dann nichts überschreiben (und Claude gar nicht erst bezahlen).
+// Vor einer bewussten Änderung an der Baustelle (Plan ablegen, Abgleich starten) den Server-Stand holen:
+// ein Gerät, das die App seit Stunden offen hat, schreibt sonst fremde Änderungen zurück (v200).
+async function projFrisch(pid){
+  try{
+    const txt=await spTryDownloadTextStrict('__projects.json');
+    const r=((txt?JSON.parse(txt):[])||[]).find(x=>x&&x.pid===pid), p=agProj(pid);
+    if(r && p && r.stammEdit && (!p.stammEdit || r.stammEdit>p.stammEdit)){ for(const k in r){ if(k!=='lastEdit') p[k]=r[k]; } }
+  }catch(e){}
+}
 async function agLvFrei(pid){
   const txt=await spTryDownloadTextStrict('LV_'+pid+'.json');
   let server=[]; try{ server=txt?JSON.parse(txt):[]; }catch(e){ server=null; }
@@ -13701,6 +13716,7 @@ async function agStart(pid, q){
   AG_LAUF=true; const t0=Date.now();
   try{
     agLaufZeig(0,t0);
+    await projFrisch(pid);
     await agLvFrei(pid);
     let erg=null;
     // Läuft für diese Baustelle schon ein Auftrag (Fenster war zu, Kollege hat gestartet)? Dann dessen Ergebnis abholen.
@@ -13723,7 +13739,7 @@ async function agStart(pid, q){
       agLaufZeig(2,t0);
       erg=await agAbholen(id, Date.now());
     }
-    erg=agErgPruef(erg);
+    try{ erg=agErgPruef(erg); }catch(e){ e.weg=true; throw e; }   // unbrauchbares Ergebnis: Auftrag vergessen
     agLaufZeig(3,t0);
     // Frisch prüfen: hat inzwischen jemand anderes Positionen angelegt, nichts überschreiben
     await agLvFrei(pid);
@@ -13760,8 +13776,9 @@ async function agStart(pid, q){
         p.abgleich=Object.assign({}, p.abgleich, its.some(it=>it&&it.ag)?{stand:o?'offen':'fertig', offen:o, anzahl:its.length, auftrag:null}:{stand:'ohne', auftrag:null});
         p.stammEdit=new Date().toISOString(); await saveProjects();
       } }catch(_){} }
-    // Fehlgeschlagener Auftrag: Nummer vergessen, damit „Erneut versuchen" einen neuen startet. Bei bloßem Verbindungsfehler behalten.
-    else if(!(e && e.netz) && p.abgleich && p.abgleich.auftrag){ try{ p.abgleich=Object.assign({}, p.abgleich, {auftrag:null}); p.stammEdit=new Date().toISOString(); await saveProjects(); }catch(_){} }
+    // Fehlgeschlagener Auftrag (Server meldet Fehler, Zeit abgelaufen, Ergebnis unbrauchbar): Nummer vergessen, damit „Erneut versuchen"
+    // einen neuen startet. Bei allem anderen (Netz, SharePoint, Anmeldung) behalten – das Ergebnis liegt noch auf dem Server (v200).
+    else if(e && e.weg && p.abgleich && p.abgleich.auftrag){ try{ p.abgleich=Object.assign({}, p.abgleich, {auftrag:null}); p.stammEdit=new Date().toISOString(); await saveProjects(); }catch(_){} }
     agLaufEnde('<div class="agdlg-t" style="color:#ffb0b0">Abgleich nicht abgeschlossen</div>'+
       '<div class="agsum">'+escapeHtml((e&&e.message)||String(e))+'</div>'+
       '<div class="agdlg-s">'+(e&&e.fertig?'':'Die Baustelle ist angelegt, Stückliste und Plan sind gesichert. Der Abgleich lässt sich jederzeit in der Baustelle neu starten.')+'</div>'+
@@ -13969,12 +13986,17 @@ async function plLaden(){
   PL.pid=pid; PL.idx=null;
   try{ const t=localStorage.getItem('plidx_'+pid); if(t) PL.idx=JSON.parse(t); }catch(e){}
   plNeu();
-  const p=agProj(pid); if(!p || !navigator.onLine || !plDatei(p).length) return;   // ohne Pläne keine Abfrage
+  const p=agProj(pid); if(!p || !plDatei(p).length) return;   // ohne Pläne keine Abfrage
+  if(!navigator.onLine){ PL.offen=true; return; }   // wird nachgeholt, sobald wieder Netz da ist
+  PL.offen=false;
   try{
     const txt=await spTryDownloadTextStrict(agDir(pid)+'planindex.json');
     if(PL.lauf!==lauf || PID!==pid) return;
     if(txt){ PL.idx=JSON.parse(txt); try{ localStorage.setItem('plidx_'+pid, txt); }catch(e){} plNeu(); }
-    if(plDatei(p).length && DATA.length && (!PL.idx || PL.idx.sig!==plSig(p))) plIndexBauen();   // fehlt oder veraltet: im Hintergrund neu
+    plPruef();   // fehlt oder veraltet: im Hintergrund neu
+    // nicht mehr gebrauchte Plandateien dieser Baustelle vom Gerät räumen
+    try{ const c=await caches.open('kpc-plaene'), vor='/__plan/'+encodeURIComponent(pid)+'/', gut=plDatei(p).map(x=>vor+encodeURIComponent(x.f));
+      (await c.keys()).forEach(rq=>{ const u=new URL(rq.url).pathname; if(u.startsWith(vor) && !gut.includes(u)) c.delete(rq); }); }catch(e){}
   }catch(e){ console.warn('Planverzeichnis laden:', e); }
 }
 async function plBlob(pid, f){
@@ -14003,7 +14025,7 @@ function plKarte(secPos){
   return k;
 }
 async function plTextFunde(page, karte){
-  const vp=page.getViewport({scale:1}), T=vp.transform, tc=await page.getTextContent(), funde=[];
+  const vp=page.getViewport({scale:1}), T=vp.transform, tc=page._plTc || (page._plTc=await page.getTextContent()), funde=[];
   const ap=(x,y)=>[T[0]*x+T[2]*y+T[4], T[1]*x+T[3]*y+T[5]];
   tc.items.forEach(it=>{ if(!it.str) return;
     const hatPos=/pos/i.test(it.str), re=/[0-9]+(?:\.[0-9A-Za-z]+)+/g; let m;
@@ -14075,11 +14097,28 @@ async function plSeiteIndex(page, karte){
   return out;
 }
 // Verzeichnis neu aufbauen (nach Ablegen/Ändern eines Plans oder wenn es fehlt). Läuft im Hintergrund.
-async function plIndexBauen(){
-  if(PL.baut || !navigator.onLine || !DATA.length) return;
-  const pid=PID, p=agProj(pid); if(!p) return;
+// Läuft schon ein Bau, wird danach noch einmal gebaut (sonst fehlte ein eben abgelegter Plan im Verzeichnis, v200).
+function plIndexBauen(){
+  if(PL.baut){ PL.nochmal=true; return PL.bauP; }
   PL.baut=true;
-  try{
+  PL.bauP=(async()=>{ try{ do{ PL.nochmal=false; await plIndexEinmal(); }while(PL.nochmal); }catch(e){ console.warn('Planverzeichnis:', e); }finally{ PL.baut=false; } })();
+  return PL.bauP;
+}
+// Von selbst bauen, wenn das Verzeichnis fehlt oder nicht mehr zu Plänen und Positionen passt.
+// Am Handy je Stand nur EIN Versuch: bricht er ab (großer Plan, wenig Speicher), soll das nicht bei jedem Öffnen wieder passieren.
+function plPruef(){
+  const p=agProj(PID); if(!p || PL.pid!==PID || !navigator.onLine || !DATA.length || !plDatei(p).length) return;
+  const sig=plSig(p); if(PL.idx && PL.idx.sig===sig) return;
+  if(PL.baut){ PL.nochmal=true; return; }
+  if(!darfLVAendern() && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){
+    const k='plvers_'+PID; try{ if(localStorage.getItem(k)===sig) return; localStorage.setItem(k, sig); }catch(e){}
+  }
+  plIndexBauen();
+}
+async function plIndexEinmal(){
+  if(!navigator.onLine || !DATA.length) return;
+  const pid=PID, p=agProj(pid); if(!p) return;
+  {
     const idx={v:1, sig:plSig(p), plaene:{}};
     for(const pl of plDatei(p)){
       const e={b:'', seiten:[], pos:{}};
@@ -14109,8 +14148,10 @@ async function plIndexBauen(){
     PL.pid=pid; PL.idx=idx; try{ localStorage.setItem('plidx_'+pid, txt); }catch(e){}
     plNeu();
     try{ await spUploadText(agDir(pid)+'planindex.json', txt); }catch(e){ console.warn('Planverzeichnis sichern:', e); }
-  }finally{ PL.baut=false; }
+  }
 }
+
+window.addEventListener('online', ()=>{ try{ if(PL.offen && PL.pid===PID) plLaden(); }catch(e){} });
 
 // ── Plan-Ansicht: ganzer Plan oder Stelle einer Position ─────────────────────
 function plOeffnen(f){ plAnsicht({f, pos:null, stellen:[], i:0}); }
@@ -14234,16 +14275,16 @@ function plVerw(){
     (liste.length?liste.map((pl,i)=>'<div class="plvw-e"><div class="plvw-n">'+escapeHtml(pl.n||pl.f)+'</div>'+
       '<div class="plvw-m">'+(pl.ts?'abgelegt '+new Date(pl.ts).toLocaleDateString('de-DE')+(pl.von?' von '+escapeHtml(pl.von):''):'aus dem Abgleich')+((pl.alt||[]).length?' · '+agMz(pl.alt.length,'früherer Stand','frühere Stände'):'')+
         (((PL.idx||{}).plaene||{})[pl.f]?' · '+agMz(Object.keys(PL.idx.plaene[pl.f].pos||{}).length,'Position','Positionen')+' gefunden':'')+'</div>'+
-      '<label class="plvw-l">Bereich <select onchange="plSetBereich('+i+',this.value)">'+opt(plBereich(pl))+'</select></label>'+
-      '<div class="plvw-k"><button class="agb" onclick="plWahl('+i+')">Neuen Stand ablegen</button><button class="agb" onclick="plEntf('+i+')">Entfernen</button></div></div>').join('')
+      '<label class="plvw-l">Bereich <select data-f="'+escapeHtml(pl.f)+'" onchange="plSetBereich(this.dataset.f,this.value)">'+opt(plBereich(pl))+'</select></label>'+
+      '<div class="plvw-k"><button class="agb" data-f="'+escapeHtml(pl.f)+'" onclick="plWahl(this.dataset.f)">Neuen Stand ablegen</button><button class="agb" data-f="'+escapeHtml(pl.f)+'" onclick="plEntf(this.dataset.f)">Entfernen</button></div></div>').join('')
       :'<div class="agsum">Zu dieser Baustelle ist noch kein Installationsplan abgelegt.</div>')+
     '<input id="plInp" type="file" accept=".pdf,application/pdf" style="display:none" onchange="plAblegen(this)">'+
     '<div class="agdlg-s" id="plVwS">Die App sucht die Positionsnummern im Plan und schlägt den Bereich vor. Ein Plan kann auch für alle Bereiche gelten. Bei „Neuen Stand ablegen" sehen die Monteure den neuen Plan; der alte bleibt in SharePoint erhalten.</div>'+
-    '<div class="agdlg-k"><button class="agb" onclick="plVerwZu()">Schließen</button><button class="agb agb-p" onclick="plWahl(-1)">&#65291; Plan hinzufügen</button></div></div>';
+    '<div class="agdlg-k"><button class="agb" onclick="plVerwZu()">Schließen</button><button class="agb agb-p" onclick="plWahl()">&#65291; Plan hinzufügen</button></div></div>';
 }
 function plVerwZu(){ const ov=document.getElementById('plVw'); if(ov) ov.remove(); }
-let PL_ZIEL=-1;
-function plWahl(i){ if(!navigator.onLine){ alert('Dafür muss die App online sein.'); return; } PL_ZIEL=i; const inp=document.getElementById('plInp'); if(inp){ inp.value=''; inp.click(); } }
+let PL_ZIEL='';   // Datei, die ersetzt wird; '' = neuer Plan
+function plWahl(f){ if(!navigator.onLine){ alert('Dafür muss die App online sein.'); return; } PL_ZIEL=f||''; const inp=document.getElementById('plInp'); if(inp){ inp.value=''; inp.click(); } }
 // Erste Änderung: aus den Plänen des Abgleichs wird eine eigene, bearbeitbare Liste
 function plEigen(p){ if(!Array.isArray(p.plaene)) p.plaene=plDatei(p).map(x=>({f:x.f, n:x.n})); return p.plaene; }
 async function plSichern(p){ const jetzt=new Date().toISOString(); p.stammEdit=jetzt; p.lastEdit=jetzt; await saveProjects(); }
@@ -14256,9 +14297,10 @@ async function plAblegen(inp){
   try{
     const f='plan-'+Date.now()+'.pdf', jetzt=new Date().toISOString();
     await spUpload(agDir(PID)+f, file, 'application/pdf');
-    const liste=plEigen(p), neu={f, n:file.name, ts:jetzt, von:USER||''};
-    if(PL_ZIEL>=0 && liste[PL_ZIEL]){ const alt=liste[PL_ZIEL];
-      neu.b=plBereich(alt); neu.alt=[{f:alt.f, n:alt.n, ts:alt.ts||''}].concat(alt.alt||[]); liste[PL_ZIEL]=neu; }
+    await projFrisch(PID);
+    const liste=plEigen(p), neu={f, n:file.name, ts:jetzt, von:USER||''}, zi=PL_ZIEL?liste.findIndex(x=>x.f===PL_ZIEL):-1;
+    if(zi>=0){ const alt=liste[zi];
+      neu.b=plBereich(alt); neu.alt=[{f:alt.f, n:alt.n, ts:alt.ts||''}].concat(alt.alt||[]); liste[zi]=neu; }
     else liste.push(neu);
     await plSichern(p);
     if(stat) stat.textContent='Plan wird eingelesen …';
@@ -14268,14 +14310,16 @@ async function plAblegen(inp){
   if(document.getElementById('plVw')) plVerw();
   plNeu();
 }
-async function plSetBereich(i, b){
-  const p=agProj(PID); if(!p) return; const liste=plEigen(p); if(!liste[i]) return;
+async function plSetBereich(f, b){
+  const p=agProj(PID); if(!p) return; await projFrisch(PID);
+  const liste=plEigen(p), i=liste.findIndex(x=>x.f===f); if(i<0){ plVerw(); return; }
   liste[i].b=b;
   try{ await plSichern(p); }catch(e){ alert('Konnte nicht gespeichert werden ('+((e&&e.message)||e)+').'); return; }
-  plNeu(); plIndexBauen().then(()=>{ if(document.getElementById('plVw')) plVerw(); });
+  plNeu(); plIndexBauen().then(()=>{ if(document.getElementById('plVw')) plVerw(); }).catch(()=>{});
 }
-async function plEntf(i){
-  const p=agProj(PID); if(!p) return; const liste=plEigen(p); if(!liste[i]) return;
+async function plEntf(f){
+  const p=agProj(PID); if(!p) return; await projFrisch(PID);
+  const liste=plEigen(p), i=liste.findIndex(x=>x.f===f); if(i<0){ plVerw(); return; }
   if(!confirm('Plan „'+(liste[i].n||liste[i].f)+'" aus der Baustelle entfernen?\n\nDie Datei bleibt in SharePoint liegen, die App zeigt sie nur nicht mehr an.')) return;
   liste.splice(i,1);
   try{ await plSichern(p); }catch(e){ alert('Konnte nicht gespeichert werden ('+((e&&e.message)||e)+').'); return; }
