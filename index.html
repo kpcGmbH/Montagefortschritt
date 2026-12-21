@@ -2477,8 +2477,10 @@ function startData(){
 // APP_VERSION bei jedem Release zusammen mit sw.js hochzählen und oben einen
 // CHANGELOG-Eintrag ergänzen. Es werden nur Punkte gezeigt, die neuer sind als
 // die zuletzt vom Nutzer gesehene Version.
-const APP_VERSION = 203;
+const APP_VERSION = 204;
 const CHANGELOG = [
+  { v:204, titel:'Startseite aufgeräumt', punkte:[
+    'Der Kasten „In der Montageplanung, aber noch ohne Baustelle" steht nicht mehr auf der Startseite. Die eingeplanten Projekte findest du weiter unter „Neue Baustelle" → „Aus der Montageplanung übernehmen".' ]},
   { v:203, titel:'Kennung der Projektnummer', punkte:[
     'Neue Baustelle aus der Montageplanung: Die Kennung hinter der Projektnummer lässt sich umstellen – .10 Planung, .20 Ausführung, .40 Kundendienst. Vorgeschlagen wird .20, bei „Planung" oder „Wartung/Kundendienst" im Projektnamen die passende.' ]},
   { v:202, titel:'Korrekturen zur Montageplanung', punkte:[
@@ -12469,7 +12471,7 @@ function renderProjectPicker(){
       }).join('')+
       '<div id="projNone" style="display:none;color:#a8a8a8;font-size:13px;text-align:center;padding:14px;">Keine Baustelle gefunden.</div>'+
     '</div>'+
-    '<button onclick="openImportWizard()" style="margin-top:18px;background:#d7c1ae;color:#2b2b2b;border:none;border-radius:10px;padding:13px 26px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">➕ Neue Baustelle</button>'+mpHinweisHtml();
+    '<button onclick="openImportWizard()" style="margin-top:18px;background:#d7c1ae;color:#2b2b2b;border:none;border-radius:10px;padding:13px 26px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">➕ Neue Baustelle</button>';   // v204: der Hinweis „In der Montageplanung, aber noch ohne Baustelle" steht nicht mehr auf der Startseite
   mpLaden().catch(()=>{});   // v201: Montageplanung im Hintergrund lesen; mpNeu() zeichnet danach neu
 }
 // Live-Filter der Baustellenliste: alle Suchbegriffe müssen im Namen vorkommen (UND-Verknüpfung).
