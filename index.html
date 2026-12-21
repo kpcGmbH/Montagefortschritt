@@ -2184,6 +2184,7 @@ function buildPanels(){
     '<div class="cnotes" id="ALLGBODY"></div>';
   main.appendChild(allg);
   { const ab=document.createElement('div'); ab.id='AGBAN'; ab.innerHTML=agBannerHtml(); main.appendChild(ab); }   // v196
+  { const mb=document.createElement('div'); mb.id='MPBAN'; mb.innerHTML=mpBannerHtml(); main.appendChild(mb); mpLaden().catch(()=>{}); mpPositionenDa(); }   // v201
   // Baustelle ohne Positionen (angelegt ohne Stückliste, z. B. für ein Abnahme-
   // protokoll): Stückliste hier nachtragbar. Der Anlage-Assistent legt IMMER eine
   // NEUE Baustelle an – ohne diesen Weg entstünde sonst ein zweites Projekt.
@@ -2195,7 +2196,8 @@ function buildPanels(){
       'Für Positionen (Geräte, Status, Fotos je Gerät) die Stückliste nachtragen – '+
       'oder bei einem Kleinauftrag die Geräte direkt eingeben.</div>'+
       // v196: Abgleich mit Claude steht noch aus (abgebrochen oder fehlgeschlagen) – jeder darf ihn neu starten
-      (((agProj(PID)||{}).abgleich||{}).stand==='wartet'?'<button class="lvhint-b" style="background:#b8860b" onclick="agStart(PID)">&#10024; Abgleich mit Claude starten</button>':'')+
+      (((agProj(PID)||{}).abgleich||{}).stand==='wartet'?'<button class="lvhint-b" style="background:#b8860b" onclick="agStart(PID)">&#10024; Abgleich mit Claude starten</button>'
+        :(ABGLEICH_URL?'<button class="lvhint-b" style="background:#b8860b" onclick="agSpaetOpen()">&#10024; St&uuml;ckliste + Plan – mit Claude abgleichen</button>':''))+   // v201
       // v194: Kleinauftrag auch nachträglich (Baustelle als „Ohne Positionen" angelegt)
       '<button class="lvhint-b lvonly" style="background:#b8860b" onclick="kleinNachOpen()">&#128295; Geräte direkt eingeben</button>'+
       '<input id="lvNachInp" type="file" accept=".xlsx,.xlsm,.xls,.csv,.pdf" style="display:none" onchange="lvNachtragen(this.files[0])">'+
@@ -2475,8 +2477,15 @@ function startData(){
 // APP_VERSION bei jedem Release zusammen mit sw.js hochzählen und oben einen
 // CHANGELOG-Eintrag ergänzen. Es werden nur Punkte gezeigt, die neuer sind als
 // die zuletzt vom Nutzer gesehene Version.
-const APP_VERSION = 200;
+const APP_VERSION = 201;
 const CHANGELOG = [
+  { v:201, titel:'Baustelle aus der Montageplanung übernehmen', punkte:[
+    'Neue Baustelle: Oben „Aus der Montageplanung übernehmen" – Projekt wählen, Nummer, Ort, Objekt, Anschrift und Bauleiter sind ausgefüllt. Auftraggeber bitte noch eintragen.',
+    'Neu: „Später – kurz vor Montagebeginn". Die Baustelle wird sofort angelegt, die Stückliste kommt erst, wenn die Nachträge drin sind.',
+    'Die App erinnert 14 Tage vor Montagebeginn an die Stückliste. Der Termin kommt immer aktuell aus der Montageplanung – wird die Montage verschoben, wandert die Erinnerung mit.',
+    'In der Baustellenliste steht der Montagezeitraum aus der Planung. Bauleitung und Innendienst sehen außerdem, welche eingeplanten Projekte noch keine Baustelle haben.',
+    'Wird die Montage nach dem Abgleich um mehr als zwei Wochen verschoben, fragt die App, ob die Stückliste noch aktuell ist.',
+    'Die Montageplanung wird nur gelesen – dort ändert die App nichts.' ]},
   { v:200, titel:'Korrekturen zu Plänen und Abgleich', punkte:[
     'Einmal geöffnete Pläne bleiben jetzt auch nach einem App-Update ohne Netz verfügbar.',
     'Ein eben abgelegter Plan bekommt seine „Im Plan"-Knöpfe sofort, auch wenn die App gerade noch einen anderen Plan einliest.',
@@ -12318,6 +12327,7 @@ async function createProject(name, lv, auftraggeber, meta){
     strasse:(meta.strasse||'').trim(), plz:(meta.plz||'').trim(), auftragsnr:(meta.auftragsnr||'').trim(),
     auftraggeber:(auftraggeber||'').trim(), created:_now, lastEdit:_now, stammEdit:_now, by:USER||''});
   if(meta.abgleich) PROJECTS[PROJECTS.length-1].abgleich=meta.abgleich;   // v196: Abgleich mit Claude steht noch aus
+  if(meta.extra) Object.assign(PROJECTS[PROJECTS.length-1], meta.extra);   // v201: Angaben aus der Montageplanung
   await saveProjects();
   return pid;
 }
@@ -12441,6 +12451,7 @@ function renderProjectPicker(){
             if(a.stand==='wartet') return '<span style="display:block;font-size:11px;color:#e0a060;margin-top:1px">✨ Abgleich offen</span>';
             if(a.stand==='offen' && a.offen) return '<span style="display:block;font-size:11px;color:#e0a060;margin-top:1px">✨ '+a.offen+(a.offen===1?' Leistung':' Leistungen')+' zu bestätigen</span>';
             return '<span style="display:block;font-size:11px;color:#8fbf8f;margin-top:1px">✓ mit Claude abgeglichen</span>'; })()+
+          mpListeHtml(p)+   // v201: Montagezeitraum aus der Montageplanung, Erinnerung an die Stückliste
           (p.phase==='kundendienst'&&pilotFreigegeben()?'<span style="display:block;font-size:11px;color:#9fb8d0;margin-top:1px">🛠 Kundendienst'+(p.kdSeit?(' seit '+kdDatDE(p.kdSeit)):'')+'</span>':'')+
           '<span style="display:block;font-size:11px;color:#a8a8a8;margin-top:1px">'+((p.lastEdit||p.created)?('Geändert: '+new Date(p.lastEdit||p.created).toLocaleDateString('de-DE')):'')+'</span></span>'+
           '<button onclick="editStammdaten(\''+p.pid+'\',event)" title="Stammdaten bearbeiten (Auftraggeber, Anschrift, Auftragsnummer)" style="background:none;border:none;color:'+(_l.length?'#e0a060':'#d7c1ae')+';font-size:15px;cursor:pointer;padding:6px 8px;line-height:1;-webkit-tap-highlight-color:transparent;">🏢</button>'+
@@ -12451,7 +12462,8 @@ function renderProjectPicker(){
       }).join('')+
       '<div id="projNone" style="display:none;color:#a8a8a8;font-size:13px;text-align:center;padding:14px;">Keine Baustelle gefunden.</div>'+
     '</div>'+
-    '<button onclick="openImportWizard()" style="margin-top:18px;background:#d7c1ae;color:#2b2b2b;border:none;border-radius:10px;padding:13px 26px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">➕ Neue Baustelle</button>';
+    '<button onclick="openImportWizard()" style="margin-top:18px;background:#d7c1ae;color:#2b2b2b;border:none;border-radius:10px;padding:13px 26px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">➕ Neue Baustelle</button>'+mpHinweisHtml();
+  mpLaden().catch(()=>{});   // v201: Montageplanung im Hintergrund lesen; mpNeu() zeichnet danach neu
 }
 // Live-Filter der Baustellenliste: alle Suchbegriffe müssen im Namen vorkommen (UND-Verknüpfung).
 function filterProjects(q){
@@ -12475,6 +12487,7 @@ function editStammdaten(pid, ev){
   if(ev){ ev.stopPropagation(); ev.preventDefault(); }
   const p = PROJECTS.find(x=>x.pid===pid);
   if(!p){ return; }
+  const _mp=mpEintrag(p)||{}, _mpNeu=(!p.strasse&&_mp.strasse)||(!p.plz&&_mp.plz)||(!p.ort&&_mp.ort);   // v201
   let ov=document.getElementById('stammDlg');
   if(!ov){ ov=document.createElement('div'); ov.id='stammDlg'; ov.style.cssText='position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;'; document.body.appendChild(ov); }
   ov.onclick=function(e){ if(e.target===ov) stammClose(); };
@@ -12488,10 +12501,11 @@ function editStammdaten(pid, ev){
     '<input id="stAg" type="text" value="'+escapeHtml(p.auftraggeber||'')+'" placeholder="z. B. Goetze KG Armaturen" style="'+fld+'">'+
     '<div style="font-size:12px;color:#d7c1ae;font-weight:700;letter-spacing:.3px;margin:18px 0 0">ANSCHRIFT DER BAUSTELLE</div>'+
     '<label style="'+lbl+'">Straße, Hausnummer</label>'+
-    '<input id="stStr" type="text" value="'+escapeHtml(p.strasse||'')+'" placeholder="z. B. Haimbacher Straße 27" style="'+fld+'">'+
+    (_mpNeu?'<div style="font-size:11.5px;color:#a8d48a;margin-bottom:6px">&#128197; Anschrift aus der Montageplanung vorgeschlagen – mit „Speichern" übernehmen.</div>':'')+
+    '<input id="stStr" type="text" value="'+escapeHtml(p.strasse||_mp.strasse||'')+'" placeholder="z. B. Haimbacher Straße 27" style="'+fld+'">'+
     '<div style="display:flex;gap:12px">'+
-      '<div style="flex:0 0 34%"><label style="'+lbl+'">PLZ</label><input id="stPlz" type="text" inputmode="numeric" value="'+escapeHtml(p.plz||'')+'" placeholder="36041" style="'+fld+'"></div>'+
-      '<div style="flex:1"><label style="'+lbl+'">Ort</label><input id="stOrt" type="text" value="'+escapeHtml(p.ort||'')+'" placeholder="Fulda" style="'+fld+'"></div>'+
+      '<div style="flex:0 0 34%"><label style="'+lbl+'">PLZ</label><input id="stPlz" type="text" inputmode="numeric" value="'+escapeHtml(p.plz||_mp.plz||'')+'" placeholder="36041" style="'+fld+'"></div>'+
+      '<div style="flex:1"><label style="'+lbl+'">Ort</label><input id="stOrt" type="text" value="'+escapeHtml(p.ort||_mp.ort||'')+'" placeholder="Fulda" style="'+fld+'"></div>'+
     '</div>'+
     '<label style="'+lbl+'">Auftrags-/Kommissionsnummer</label>'+
     '<input id="stAuftr" type="text" value="'+escapeHtml(p.auftragsnr||'')+'" placeholder="leer lassen = Projektnummer'+(p.nummer?(' ('+escapeHtml(p.nummer)+')'):'')+'" style="'+fld+'">'+
@@ -13391,12 +13405,13 @@ async function selectProject(pid){
 }
 
 // ---- Import-Assistent ----
-function openImportWizard(){
+function openImportWizard(mpKeyVor){
   const ov=ensureProjOverlay();
   ov.style.display='flex';
   ov.innerHTML =
     '<div style="width:100%;max-width:560px;color:#fff;">'+
     '<div style="display:flex;align-items:center;gap:10px;margin:6px 0 16px"><button onclick="renderProjectPicker()" style="background:none;border:none;color:#d7c1ae;font-size:22px;cursor:pointer">‹</button><span style="font-size:17px;font-weight:700">Neue Baustelle</span></div>'+
+    mpWizHtml()+'<div id="mpWahlHin" style="font-size:11.5px;color:#a8d48a;margin:-8px 0 12px;line-height:1.45"></div>'+
     '<div style="display:flex;gap:10px;margin-bottom:10px">'+
       '<div style="flex:0 0 38%"><label style="display:block;font-size:13px;color:#a8a8a8;margin-bottom:5px">Projektnummer <span style="color:#e0a060">*</span></label>'+
         '<input id="impNummer" type="text" placeholder="z.B. 0908.20" style="width:100%;padding:10px;border-radius:8px;border:1px solid #895500;background:#3a3530;color:#fff;font-size:15px;font-family:inherit;box-sizing:border-box"></div>'+
@@ -13434,6 +13449,11 @@ function openImportWizard(){
   IMP_ART=ABGLEICH_URL?'ki':'lv'; KLEIN=[{bez:'',menge:'1',fab:'',typ:'',gew:null}]; KLEIN_ZIEL='impArtKlein';
   { const ki=document.getElementById('impArtKi'); if(ki) ki.innerHTML=agWizHtml(); }
   impArtRender();
+  // v201: Projekt aus der Montageplanung übernehmen
+  MP_WAHL=''; mpWahlRender(false);
+  const vor=(typeof mpKeyVor==='string')?mpKeyVor:'';
+  mpLaden().then(()=>{ if(!document.getElementById('mpWahl')) return; mpWahlRender(); if(vor && !MP_WAHL) mpWaehlen(vor); }).catch(()=>{});
+  if(vor && MP.rows) mpWaehlen(vor);
 }
 // ── Kleinauftrag: Geräte direkt eingeben (ab v179) ───────────────────────
 // Wunsch des Nutzers (20.11.2026): kleine Aufträge mit nur einem Kombidämpfer oder
@@ -13446,7 +13466,8 @@ function impArtRender(){
   const w=document.getElementById('impArtWahl'); if(!w) return;
   const opt=(k,ic,t,d)=>'<div onclick="impArt(\''+k+'\')" style="border:1px solid '+(IMP_ART===k?'#b8860b;background:#3a3122':'#6a5433')+';border-radius:10px;padding:9px 12px;margin-bottom:7px;cursor:pointer;font-size:14px">'+ic+' '+t+
     '<span style="display:block;color:#a8a8a8;font-size:11.5px;margin-top:2px">'+d+'</span></div>';
-  w.innerHTML=opt('ki','&#10024;','Stückliste + Installationsplan – Claude gleicht ab','Excel aus der Auftragsbearbeitung und Plan als PDF hochladen. Claude legt die Leistungen je Position fest.'+(ABGLEICH_URL?'':' (noch nicht eingerichtet)'))+
+  w.innerHTML=opt('spaeter','&#9203;','Später – kurz vor Montagebeginn','Die Baustelle wird jetzt angelegt, die Stückliste kommt erst, wenn die Nachträge drin sind. Die App erinnert '+MP_VORLAUF+' Tage vor dem Montagebeginn aus der Montageplanung.')+
+    opt('ki','&#10024;','Stückliste + Installationsplan – Claude gleicht ab','Excel aus der Auftragsbearbeitung und Plan als PDF hochladen. Claude legt die Leistungen je Position fest.'+(ABGLEICH_URL?'':' (noch nicht eingerichtet)'))+
     opt('lv','&#128196;','Stückliste in der App-Vorlage','Fertig aufbereitete Excel-Vorlage einlesen – ohne Abgleich')+
     opt('klein','&#128295;','Kleinauftrag – Geräte direkt eingeben','z. B. ein Kombidämpfer oder eine Spülmaschine. Keine Etagen/Anlagen nötig.')+
     opt('leer','&#8709;','Ohne Positionen','z. B. nur Mängel aus einem Abnahmeprotokoll erfassen – Stückliste später nachtragbar');
@@ -14326,6 +14347,227 @@ async function plEntf(f){
   plVerw(); plNeu(); plIndexBauen();
 }
 
+// ── Montageplanung: Projekte übernehmen, Montagebeginn, Erinnerung (v201) ────
+// Die Montageplanung (eigene App, eigene SharePoint-Site) wird NUR GELESEN: plan.json.
+// Verknüpft wird über die Projektnummer – die Planung schreibt „1032", hier steht „1032.20";
+// verglichen wird die führende Zahl. Der Montagebeginn wird nicht gespeichert, sondern bei
+// jedem Start frisch gelesen (er wird in der Planung laufend verschoben).
+// An der Baustelle: p.posSpaeter = Stückliste kommt erst kurz vor der Montage;
+//                   p.mpStart    = Montagebeginn, zu dem die Stückliste als aktuell galt (für „Montage verschoben").
+const MP_SITE='/sites/Montageplanung', MP_DATEI='plan.json', MP_VORLAUF=14, MP_HINWEIS_WOCHEN=8, MP_VERSCHOBEN=14;
+const MP_MONTAGE={confirmed:1, preplanning:1, subcontractor:1};   // Balken-Arten, die als Montage zählen
+let MP={rows:null, ts:0, lauf:null, fehler:''};
+function mpKey(s){ const m=String(s||'').match(/^\s*0*(\d{3,4})(?!\d)/); return m?m[1]:''; }
+function mpNorm(s){ return String(s||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z]/g,''); }
+function mpHeute(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function mpTage(a,b){ return Math.round((Date.parse(b+'T12:00:00')-Date.parse(a+'T12:00:00'))/86400000); }
+function mpDat(s){ return s?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4):''; }
+// plan.json auf das Nötige eindampfen: je Projektnummer EIN Eintrag (Bereiche einer Baustelle sind in der Planung eigene Zeilen)
+function mpVerdichten(plan){
+  const bl={}; (plan.groups||[]).filter(g=>/bauleiter/i.test(g.name||'')).forEach(g=>(g.rows||[]).forEach(r=>{ bl[r.id]=r.label; }));
+  const map={};
+  (plan.groups||[]).filter(g=>/projekt/i.test(g.name||'')).forEach(g=>(g.rows||[]).forEach(r=>{
+    if(r.archived || /^kleinprojekte$/i.test(String(r.label||'').trim())) return;
+    const kopf=r.site||r.label||'', key=mpKey(r.nummer)||mpKey(kopf); if(!key) return;
+    const e=map[key]||(map[key]={key, label:'', ort:'', name:'', strasse:'', plz:'', bars:[], bl:[]});
+    if(!e.label) e.label=String(r.site||r.label||'').trim();
+    if(!e.ort && r.ort) e.ort=String(r.ort).trim();
+    if(!e.name && r.name && !r.site) e.name=String(r.name).replace(/^[-–\s]+/,'').trim();
+    if(!e.strasse && r.strasse) e.strasse=String(r.strasse).trim();
+    if(!e.plz && r.plz) e.plz=String(r.plz).trim();
+    (r.bars||[]).forEach(b=>{ if(!b.start || !b.end) return;
+      if(MP_MONTAGE[b.cat]) e.bars.push([b.start, b.end, b.cat==='preplanning'?1:0]);
+      (b.bl||[]).forEach(x=>{ const n=bl[x.id]; if(n && !e.bl.includes(n)) e.bl.push(n); }); });
+  }));
+  return Object.values(map);
+}
+async function mpLaden(force){
+  if(MP.lauf) return MP.lauf;
+  if(!MP.rows){ try{ const c=JSON.parse(localStorage.getItem('mp_cache')||'null'); if(c && Array.isArray(c.rows)){ MP.rows=c.rows; MP.ts=c.ts||0; } }catch(e){} }
+  if(!navigator.onLine || (!force && MP.rows && Date.now()-MP.ts<10*60000)) return;
+  MP.lauf=(async()=>{
+    try{
+      let sid=localStorage.getItem('mp_site');
+      if(!sid){ sid=(await (await graph('/sites/'+MS_CONFIG.spHost+':'+MP_SITE+'?$select=id')).json()).id; try{ localStorage.setItem('mp_site', sid); }catch(e){} }
+      const plan=await (await graph('/sites/'+sid+'/drive/root:/'+MP_DATEI+':/content')).json();
+      MP.rows=mpVerdichten(plan); MP.ts=Date.now(); MP.fehler='';
+      try{ localStorage.setItem('mp_cache', JSON.stringify({rows:MP.rows, ts:MP.ts})); }catch(e){}
+      mpNeu();
+    }catch(e){ MP.fehler=String((e&&e.message)||e); console.warn('Montageplanung lesen:', e); if(/Graph 40[34]/.test(MP.fehler)){ try{ localStorage.removeItem('mp_site'); }catch(_){} } }
+    finally{ MP.lauf=null; }
+  })();
+  return MP.lauf;
+}
+// Montagezeitraum eines Planungs-Eintrags, bezogen auf heute
+function mpZeit(e){
+  if(!e || !e.bars.length) return null;
+  const h=mpHeute(), offen=e.bars.filter(b=>b[1]>=h).sort((a,b)=>a[0].localeCompare(b[0]));
+  const bis=e.bars.map(b=>b[1]).sort().pop();
+  if(!offen.length) return {vorbei:true, bis};
+  const s=offen[0][0];
+  return {start:s, bis, laeuft:s<=h, tage:mpTage(h,s), vor:!!offen[0][2]};
+}
+function mpEintrag(p){ if(!p || !MP.rows) return null; const k=mpKey(p.nummer)||mpKey(p.name); return k?(MP.rows.find(e=>e.key===k)||null):null; }
+function mpText(z){
+  if(!z) return '';
+  if(z.vorbei) return 'Montage bis '+mpDat(z.bis)+' (abgeschlossen)';
+  if(z.laeuft) return 'Montage läuft bis '+mpDat(z.bis);
+  return 'Montage '+(z.vor?'geplant ':'')+'ab '+mpDat(z.start)+(z.bis>z.start?' bis '+mpDat(z.bis):'');
+}
+// Erinnerung „Stückliste jetzt abgleichen": nur für Baustellen, deren Positionen bewusst später kommen
+function mpErinnerung(p){
+  if(!p || !p.posSpaeter) return '';
+  const z=mpZeit(mpEintrag(p));
+  if(!z) return 'Stückliste fehlt noch – Montage ist noch nicht eingeplant';
+  if(z.vorbei) return 'Stückliste fehlt noch';
+  if(z.laeuft) return 'Montage läuft – Stückliste jetzt abgleichen';
+  if(z.tage<=MP_VORLAUF) return 'Montage beginnt '+(z.tage===0?'heute':z.tage===1?'morgen':'in '+z.tage+' Tagen')+' – Stückliste jetzt abgleichen';
+  return '';
+}
+// Wurde die Montage verschoben, nachdem die Stückliste stand? Dann können Nachträge fehlen.
+function mpVerschoben(p){
+  if(!p || p.posSpaeter || !p.mpStart) return null;
+  const z=mpZeit(mpEintrag(p)); if(!z || z.vorbei || !z.start) return null;
+  const t=mpTage(p.mpStart, z.start);
+  return t>MP_VERSCHOBEN?{tage:t, start:z.start}:null;
+}
+// Zeilen in der Baustellenliste
+function mpListeHtml(p){
+  const e=mpEintrag(p); if(!e && !p.posSpaeter) return '';
+  const wartet=!!(p.abgleich && p.abgleich.stand==='wartet');   // dann steht schon „Abgleich offen" in der Zeile
+  const z=mpZeit(e), er=darfLVAendern()?mpErinnerung(p):'', zl=(f,t)=>'<span style="display:block;font-size:11px;color:'+f+';margin-top:1px">'+t+'</span>';
+  return (z?zl('#8fbf8f','&#128197; '+escapeHtml(mpText(z))):'')+
+    (wartet?'':er?zl('#e0a060','&#9203; '+escapeHtml(er)):(p.posSpaeter?zl('#a8a8a8','&#9203; Stückliste kommt kurz vor der Montage'):''));
+}
+// Eingeplant (läuft oder beginnt in den nächsten Wochen), aber noch keine Baustelle
+function mpOhneBaustelle(){
+  if(!MP.rows) return [];
+  const da={}; PROJECTS.forEach(p=>{ const k=mpKey(p.nummer)||mpKey(p.name); if(k) da[k]=1; });
+  return MP.rows.filter(e=>!da[e.key]).map(e=>({e, z:mpZeit(e)})).filter(x=>x.z && !x.z.vorbei && x.z.tage<=MP_HINWEIS_WOCHEN*7)
+    .sort((a,b)=>a.z.start.localeCompare(b.z.start));
+}
+function mpHinweisHtml(){
+  if(!darfLVAendern()) return '';
+  const l=mpOhneBaustelle(); if(!l.length) return '';
+  return '<div style="width:100%;max-width:520px;margin-top:14px;background:#2b2618;border:1px dashed #6a5433;border-radius:10px;padding:10px 12px;box-sizing:border-box">'+
+    '<div style="color:#f0d090;font-size:12.5px;font-weight:700;margin-bottom:4px">&#128197; In der Montageplanung, aber noch ohne Baustelle</div>'+
+    l.slice(0,6).map(x=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#fff;padding:6px 0;border-top:1px solid #3a3424">'+
+      '<span>'+escapeHtml(x.e.label)+'<br><small style="color:#a8a8a8">'+escapeHtml(mpText(x.z))+'</small></span>'+
+      '<button data-k="'+escapeHtml(x.e.key)+'" onclick="openImportWizard(this.dataset.k)" style="background:#b8860b;border:none;color:#fff;border-radius:16px;padding:6px 13px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap">Anlegen</button></div>').join('')+
+    (l.length>6?'<div style="font-size:11.5px;color:#a8a8a8;padding-top:5px">und '+(l.length-6)+' weitere – unter „Neue Baustelle" wählbar</div>':'')+'</div>';
+}
+// Nach dem Lesen der Planung: sichtbare Stellen auffrischen
+function mpNeu(){
+  try{
+    const ov=document.getElementById('projList'), s=document.getElementById('projSearch');
+    if(ov && ov.offsetParent && !(s && s.value)) renderProjectPicker();
+    if(document.getElementById('mpWahl')) mpWahlRender();
+    mpBannerNeu();
+  }catch(e){}
+}
+// Hinweise in der geöffneten Baustelle
+function mpBannerHtml(){
+  const p=agProj(PID); if(!p) return '';
+  const darf=darfLVAendern(), er=darf?mpErinnerung(p):'', v=mpVerschoben(p);   // erinnert werden Bauleitung und Innendienst
+  if(er && !DATA.length) return '<div class="agban"><span>&#9203; <b>'+escapeHtml(er)+'.</b> Nachträge sollten jetzt in der Stückliste stehen.</span>'+
+    '<button class="agb agb-p" onclick="agSpaetOpen()">Stückliste abgleichen</button></div>';
+  if(v && darf) return '<div class="agban"><span>&#128197; <b>Die Montage wurde um '+(v.tage>=14?Math.round(v.tage/7)+' Wochen':v.tage+' Tage')+' verschoben</b> (jetzt ab '+mpDat(v.start)+'). Ist die Stückliste noch aktuell? '+
+    'Nachträge lassen sich über „＋ Position ergänzen" nachtragen.</span><button class="agb agb-p" onclick="mpAktuell()">Ist aktuell</button></div>';
+  return '';
+}
+function mpBannerNeu(){ const el=document.getElementById('MPBAN'); if(el) el.innerHTML=mpBannerHtml(); }
+async function mpMerken(pid, werte){
+  const p=agProj(pid); if(!p) return;
+  await projFrisch(pid);
+  Object.assign(p, werte); const jetzt=new Date().toISOString(); p.stammEdit=jetzt; p.lastEdit=jetzt;
+  await saveProjects();
+}
+async function mpAktuell(){
+  const p=agProj(PID), v=mpVerschoben(p); if(!v) return;
+  try{ await mpMerken(PID, {mpStart:v.start}); showToast('✓ Stückliste als aktuell bestätigt'); }catch(e){ alert('Konnte nicht gespeichert werden ('+((e&&e.message)||e)+').'); }
+  mpBannerNeu();
+}
+// Sobald eine „später"-Baustelle Positionen hat: Merker löschen und den Montagebeginn festhalten
+function mpPositionenDa(){
+  const p=agProj(PID); if(!p || !DATA.length || !navigator.onLine) return;
+  const z=mpZeit(mpEintrag(p)), start=(z && z.start)||'';
+  if(p.posSpaeter) mpMerken(PID, {posSpaeter:false, mpStart:start||mpHeute()}).then(mpBannerNeu).catch(e=>console.warn('Planung merken:',e));
+}
+// Auswahl im Assistenten „Neue Baustelle"
+let MP_WAHL='';
+function mpWizHtml(){
+  return '<div id="mpWahl" style="border:1px solid #6a5433;border-radius:10px;padding:10px 12px;margin-bottom:14px;background:#2f2a22"></div>';
+}
+function mpWahlRender(auf){
+  const el=document.getElementById('mpWahl'); if(!el) return;
+  const offen=auf===undefined?el.dataset.auf==='1':!!auf; el.dataset.auf=offen?'1':'';
+  const gew=MP_WAHL && MP.rows?MP.rows.find(e=>e.key===MP_WAHL):null;
+  const kopf='<div style="display:flex;align-items:center;gap:10px"><span style="flex:1;font-size:14px">&#128197; <b>Aus der Montageplanung übernehmen</b>'+
+    '<span style="display:block;color:#a8a8a8;font-size:11.5px;margin-top:2px">'+(gew?'Gewählt: '+escapeHtml(gew.label)+' – '+escapeHtml(mpText(mpZeit(gew))||'noch nicht eingeplant')
+      :(MP.rows?'Nummer, Ort, Objekt, Anschrift und Bauleiter werden eingetragen.':(MP.fehler?'Die Montageplanung ist gerade nicht erreichbar – bitte von Hand ausfüllen.':'Montageplanung wird gelesen …')))+'</span></span>'+
+    (MP.rows?'<button onclick="mpWahlRender('+(offen?'false':'true')+')" style="background:'+(offen?'transparent':'#b8860b')+';border:1px solid #b8860b;color:#fff;border-radius:16px;padding:7px 13px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap">'+(offen?'Schließen':(gew?'Ändern':'Projekt wählen'))+'</button>':'')+'</div>';
+  if(!offen || !MP.rows){ el.innerHTML=kopf; return; }
+  const da={}; PROJECTS.forEach(p=>{ const k=mpKey(p.nummer)||mpKey(p.name); if(k) da[k]=1; });
+  const liste=MP.rows.map(e=>({e, z:mpZeit(e), da:!!da[e.key]})).filter(x=>!(x.z && x.z.vorbei))
+    .sort((a,b)=>(a.da-b.da) || ((a.z&&a.z.start)||'9').localeCompare((b.z&&b.z.start)||'9'));
+  el.innerHTML=kopf+'<input id="mpSuch" type="text" autocomplete="off" placeholder="🔍 Projekt suchen … (Nummer, Ort, Objekt)" oninput="mpWahlFilter(this.value)" style="width:100%;box-sizing:border-box;margin:10px 0 8px;padding:9px 11px;border-radius:8px;border:1px solid #6a5433;background:#3a3530;color:#fff;font-size:14px;font-family:inherit">'+
+    '<div id="mpWahlL" style="max-height:230px;overflow:auto">'+liste.map(x=>'<div class="mpw" data-k="'+escapeHtml(x.e.key)+'" data-t="'+escapeHtml((x.e.label+' '+x.e.ort+' '+x.e.name).toLowerCase())+'"'+
+      (x.da?' style="opacity:.5;padding:7px 4px;border-top:1px solid #3a3424;font-size:13.5px"':' onclick="mpWaehlen(this.dataset.k)" style="cursor:pointer;padding:7px 4px;border-top:1px solid #3a3424;font-size:13.5px"')+'>'+
+      escapeHtml(x.e.label)+(x.da?' <span style="font-size:10.5px;border:1px solid #6c9a48;color:#a8d48a;border-radius:6px;padding:1px 6px">✓ schon angelegt</span>':'')+
+      '<span style="display:block;color:'+(x.z?'#8fbf8f':'#888')+';font-size:11.5px">'+escapeHtml(x.z?mpText(x.z):'noch nicht eingeplant')+(x.e.bl.length?' · Bauleiter: '+escapeHtml(x.e.bl.join(', ')):'')+'</span></div>').join('')+
+    '</div><div id="mpWahlN" style="display:none;color:#a8a8a8;font-size:12.5px;padding:8px 4px">Kein Projekt gefunden – bitte von Hand ausfüllen.</div>';
+}
+function mpWahlFilter(q){
+  const t=String(q||'').trim().toLowerCase().split(/\s+/).filter(Boolean); let n=0;
+  document.querySelectorAll('#mpWahlL .mpw').forEach(el=>{ const ok=t.every(x=>el.dataset.t.includes(x)); el.style.display=ok?'':'none'; if(ok) n++; });
+  const k=document.getElementById('mpWahlN'); if(k) k.style.display=n?'none':'';
+}
+// Bauleiter der Planung auf die Namen dieser App abbilden („Kai Kühne" -> „Kai KUEHNE")
+function mpBauleiter(namen){ return (namen||[]).map(n=>BTB_BAULEITER.find(b=>mpNorm(b)===mpNorm(n))||n); }
+function mpWaehlen(key){
+  const e=MP.rows && MP.rows.find(x=>x.key===key); if(!e) return;
+  MP_WAHL=key;
+  const set=(id,v)=>{ const el=document.getElementById(id); if(el && v){ el.value=v; el.style.borderColor='#6c9a48'; } };
+  // Die Planung führt die Nummer ohne Endung; Montageprojekte tragen hier „.20" – bitte prüfen
+  set('impNummer', e.key.padStart(4,'0')+'.20');
+  let objekt=e.name, ort=e.ort;
+  if(!objekt){ objekt=e.label.replace(/^\s*\d{3,4}\s*/,''); if(ort && objekt.toLowerCase().startsWith(ort.toLowerCase())) objekt=objekt.slice(ort.length).trim(); }
+  set('impOrt', ort); set('impObjekt', objekt); set('impStrasse', e.strasse); set('impPlz', e.plz);
+  const h=document.getElementById('mpWahlHin');
+  if(h) h.innerHTML='Übernommen aus der Montageplanung (grün umrandet). Die Endung „.20" der Projektnummer ist ergänzt – bitte prüfen.'+
+    (e.bl.length?' Bauleiter: '+escapeHtml(mpBauleiter(e.bl).join(', '))+'.':'')+(!e.strasse||!e.plz?' Die Anschrift fehlt in der Planung.':'');
+  if(typeof impArt==='function') impArt('spaeter');
+  mpWahlRender(false);
+}
+
+// ── Stückliste später: Abgleich in einer bestehenden Baustelle ohne Positionen starten ──
+function agSpaetOpen(){
+  if(DATA.length){ alert('Diese Baustelle hat schon Positionen.'); return; }
+  let ov=document.getElementById('agSp');
+  if(!ov){ ov=document.createElement('div'); ov.id='agSp'; ov.className='agdlg'; document.body.appendChild(ov); }
+  ov.innerHTML='<div class="agdlg-b" style="max-width:520px;max-height:90vh;overflow:auto"><div class="agdlg-t">&#10024; Stückliste abgleichen</div>'+
+    '<div class="agdlg-s" style="margin:0 0 12px">Die aktuelle Stückliste hochladen – mit allen Nachträgen.</div>'+agWizHtml()+
+    '<div class="agdlg-k"><button class="agb" onclick="agSpaetZu()">Abbrechen</button>'+(ABGLEICH_URL?'<button class="agb agb-p" id="agSpGo" onclick="agSpaetStart()">Mit Claude abgleichen ›</button>':'')+'</div></div>';
+}
+function agSpaetZu(){ const ov=document.getElementById('agSp'); if(ov) ov.remove(); }
+async function agSpaetStart(){
+  const pid=PID, p=agProj(pid); if(!p) return;
+  const q=await agWizLesen(); if(!q) return;
+  const b=document.getElementById('agSpGo'); if(b){ b.disabled=true; b.textContent='Wird gesichert …'; }
+  try{
+    await agLvFrei(pid);
+    const plaene=await agQuellenSichern(pid, q);
+    await projFrisch(pid);
+    const jetzt=new Date().toISOString();
+    p.abgleich={stand:'wartet', plaene, liste:q.name, von:USER||'', ts:jetzt}; p.stammEdit=jetzt; p.lastEdit=jetzt;
+    // Hat die Baustelle schon eine eigene Planliste (vorab abgelegte Pläne), kommen die neuen dazu
+    if(Array.isArray(p.plaene)) plaene.forEach(x=>{ const i=p.plaene.findIndex(y=>y.f===x.f); if(i>=0) p.plaene[i]={f:x.f, n:x.n, ts:jetzt, von:USER||''}; else p.plaene.push({f:x.f, n:x.n, ts:jetzt, von:USER||''}); });
+    await saveProjects();
+  }catch(e){ alert('Das hat nicht geklappt ('+((e&&e.message)||e)+').'); if(b){ b.disabled=false; b.textContent='Mit Claude abgleichen ›'; } return; }
+  agSpaetZu();
+  agStart(pid, q);
+}
+
 // ── Kleinauftrag nachträglich (v194) ────────────────────────────────────────
 // Eine Baustelle ohne Positionen (angelegt als „Ohne Positionen", oder die Stückliste
 // kam nie) bekommt ihre Geräte über dieselbe Eingabe wie beim Neuanlegen eines
@@ -14457,7 +14699,7 @@ async function confirmCreateProject(){
     if(ohne>=0){ alert('Bei Gerät '+(ohne+1)+' fehlt die Bezeichnung (z. B. „Kombidämpfer").'); return; }
     lv=kleinLV();
     if(!lv.length){ alert('Bitte mindestens ein Gerät eingeben (Bezeichnung).'); return; }
-  } else if(IMP_ART==='leer'){
+  } else if(IMP_ART==='leer' || IMP_ART==='spaeter'){
     lv=[];
   } else {
     lv = PENDING_LV || [];
@@ -14466,6 +14708,11 @@ async function confirmCreateProject(){
       + 'Die Stückliste lässt sich später über „Stückliste nachtragen" ergänzen.')) return;
   }
   const name=(nummer+' '+ort+' '+objekt).replace(/\s+/g,' ').trim();
+  // v201: Angaben aus der Montageplanung (über die Projektnummer, auch wenn sie von Hand eingetippt wurde)
+  const extra={}, mpE=MP.rows?MP.rows.find(e=>e.key===mpKey(nummer)):null, mpZ=mpZeit(mpE);
+  if(mpE && mpE.bl.length) extra.bauleiter=mpBauleiter(mpE.bl);
+  if(IMP_ART==='spaeter') extra.posSpaeter=true;
+  else if(IMP_ART!=='leer' && mpZ && mpZ.start) extra.mpStart=mpZ.start;
   const act=document.getElementById('impActions');
   act.innerHTML='<div style="color:#d7c1ae">Baustelle wird angelegt …</div>';
   try{
@@ -14476,13 +14723,13 @@ async function confirmCreateProject(){
       act.innerHTML='<div style="color:#d7c1ae">Stückliste und Plan werden gesichert …</div>';
       const plaene=await agQuellenSichern(pid, agQ);
       act.innerHTML='<div style="color:#d7c1ae">Baustelle wird angelegt …</div>';
-      await createProject(name, [], auftraggeber, {nummer,ort,objekt,strasse,plz,auftragsnr, pid,
+      await createProject(name, [], auftraggeber, {nummer,ort,objekt,strasse,plz,auftragsnr, pid, extra,
         abgleich:{stand:'wartet', plaene, liste:agQ.name, von:USER||'', ts:new Date().toISOString()}});
       await selectProject(pid);
       agStart(pid, agQ);
       return;
     }
-    const pid=await createProject(name, lv, auftraggeber, {nummer,ort,objekt,strasse,plz,auftragsnr}); await selectProject(pid); }
+    const pid=await createProject(name, lv, auftraggeber, {nummer,ort,objekt,strasse,plz,auftragsnr, extra}); await selectProject(pid); }
   catch(e){
     alert('Anlegen fehlgeschlagen: '+(e.message||e));
     // Eingaben stehen lassen (Kopfdaten, Geräte) – nur den Knopf zurückholen
